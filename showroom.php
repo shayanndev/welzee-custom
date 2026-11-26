@@ -18,7 +18,7 @@ $showroom = is_array($manifest['showroom'] ?? null) ? $manifest['showroom'] : []
 $colorNames = is_array($showroom['colorNames'] ?? null) ? $showroom['colorNames'] : [];
 $debug = (($_GET['debug'] ?? '') === '1');
 $layout = (($_GET['layout'] ?? '') === 'wall') ? 'wall' : 'cupboards';
-$moduleFile = $layout === 'wall' ? 'assets/js/3d/showroom.js?v=3.0.0' : 'assets/js/3d/showroom-cupboards.js?v=3.0.0';
+$moduleFile = $layout === 'wall' ? 'assets/js/3d/showroom.js?v=3.0.1' : 'assets/js/3d/showroom-cupboards.js?v=3.0.1';
 // "Customise" links go through the launch switch helper; the module adds &color=
 $customizeTemplate = app_base_url() . welzee_customizer_href('__PRODUCT__');
 
@@ -86,7 +86,7 @@ $pageDescription = 'Walk along the Welzee showroom wall: custom T-shirts, hoodie
 
 $extraHead = '
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/showroom.css?v=3.0.0">
+    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/showroom.css?v=3.0.1">
     <script type="importmap">
     {
       "imports": {
@@ -218,6 +218,9 @@ $imgIndex = 0;
 
     // Overlay mode: text column on the left (wide stage) or a block on top (portrait, tablets, small windows)
     function setMode() {
+        // real height above the hero (navbar + announcement bar), so the floor is not cut off
+        var top = stage.getBoundingClientRect().top + (window.pageYOffset || 0);
+        if (top >= 0 && top < 240) stage.style.setProperty('--sr-header', Math.round(top) + 'px');
         var w = stage.clientWidth, r = w / Math.max(1, stage.clientHeight);
         stage.classList.toggle('is-wide', isWall && w >= 900 && r >= 1.2);
         stage.classList.toggle('is-narrow', !isWall && r < 0.7);           // cupboards: 2 x 3 on phones
