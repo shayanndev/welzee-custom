@@ -124,6 +124,7 @@ class ApiManager {
             }
 
             if (result.status === 'success') {
+                if (typeof canvasManager.clearSavedDesign === 'function') canvasManager.clearSavedDesign();
                 this.closeContactModal();
                 this.successModal.classList.remove('hidden');
 

@@ -24,6 +24,11 @@ const BASE_UNIT_PRICE_USD = 15;
 const EXTRA_AREA_SURCHARGE_PERCENT = 30;
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
+// The design is kept in this browser (localStorage) so a refresh does not lose it.
+// Cleared after a successful order or with "Start over". Older than SAVE_DAYS = ignored.
+const SAVE_KEY = 'welzee_3d_design_v1';
+const SAVE_DAYS = 30;
+
 // Parts that do NOT take the chosen colour (must match fixedMaterialColors in models.manifest.json).
 const FIXED_PART_NOTES = {
     varsity: 'body colour · sleeves stay cream'
@@ -46,6 +51,7 @@ class OrderState {
         this.queue = [];
         this._layerTimer = null;
         this._pendingLogos = 0;
+        this._saveTimer = null;
 
         this.colorNameMap = {
             '#ffffff': 'White',
@@ -356,9 +362,85 @@ class OrderState {
         this.placement.updateLayer(l.id, { color: colorEl ? colorEl.value : undefined, font: fontEl ? fontEl.value : undefined });
     }
 
+    /** Text of the selected text layer (up to 4 lines). */
     updateLayerText(value) {
         const l = this.placement?.getSelected();
         if (l && l.kind === 'text' && value.trim()) this.placement.updateLayer(l.id, { text: value });
+    }
+
+    /** Customer's own spot name for the selected layer ('' = detected automatically). */
+    setLayerSpot(value) {
+        const l = this.placement?.getSelected();
+        if (l) this.placement.updateLayer(l.id, { spot: value || '' });
+    }
+
+    undo() {
+        if (this.placement && this.placement.undo()) this.renderLayers();
+    }
+
+    redo() {
+        if (this.placement && this.placement.redo()) this.renderLayers();
+    }
+
+    /* ---------------------------- Saved design (this browser) ---------------------------- */
+
+    saveSoon() {
+        if (this._saveTimer) clearTimeout(this._saveTimer);
+        this._saveTimer = setTimeout(() => { this._saveTimer = null; this.saveDesign(); }, 800);
+    }
+
+    /** Writes every product's layers to localStorage (without logo files if they do not fit). */
+    saveDesign() {
+        const pm = this.placement;
+        if (!pm) return;
+        let store;
+        try { store = window.localStorage; } catch (e) { return; }
+        if (!store) return;
+        const products = pm.exportAll();
+        if (!Object.keys(products).length) { try { store.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } return; }
+        const pack = (list) => JSON.stringify({ v: 1, model: this.viewer?.manifest?.version || '', saved: Date.now(), product: this.currentProduct, products: list });
+        try {
+            store.setItem(SAVE_KEY, pack(products));
+        } catch (e) {
+            // Storage full (large logo files): keep at least the text layers
+            const textOnly = {};
+            for (const pid in products) {
+                const t = products[pid].filter((r) => r.kind === 'text');
+                if (t.length) textOnly[pid] = t;
+            }
+            try { store.setItem(SAVE_KEY, pack(textOnly)); } catch (e2) { /* give up quietly */ }
+        }
+    }
+
+    /** Restores the design saved in this browser (same 3D models, not too old). */
+    restoreDesign() {
+        const pm = this.placement;
+        if (!pm) return;
+        let saved = null;
+        try { saved = JSON.parse(window.localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { saved = null; }
+        if (!saved || saved.v !== 1 || !saved.products || typeof saved.products !== 'object') return;
+        const fresh = Date.now() - (saved.saved || 0) < SAVE_DAYS * 86400000;
+        if (!fresh || saved.model !== (this.viewer?.manifest?.version || '')) { this.clearSavedDesign(); return; }
+        pm.importAll(saved.products).then((count) => {
+            if (!count) return;
+            const note = document.getElementById('restoreNote');
+            if (note) note.classList.remove('hidden');
+            this.renderLayers();
+        });
+    }
+
+    clearSavedDesign() {
+        try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+    }
+
+    /** "Start over": removes every text and logo on every product and the saved copy. */
+    startOver() {
+        if (typeof window !== 'undefined' && window.confirm && !confirm('Start a new design? All text and logos on every product will be removed.')) return;
+        if (this.placement) this.placement.clearAll();
+        this.clearSavedDesign();
+        const note = document.getElementById('restoreNote');
+        if (note) note.classList.add('hidden');
+        this.renderLayers();
     }
 
     setLayerSize(cm) {
@@ -401,7 +483,10 @@ class OrderState {
 
     /** Placement engine event -> panel refresh (batched) + price. */
     onLayersChanged(type) {
+        if (type !== 'select' && type !== 'product') this.saveSoon();
+        if (type === 'history') { this.updateHistoryButtons(); return; }
         if (type === 'move' || type === 'change') {
+            this.updateHistoryButtons();
             this.updateLayerRows();
             this.syncEditor();
             if (type === 'move') this.calculateTotal();
@@ -435,7 +520,7 @@ class OrderState {
                 main.className = 'layer-main';
                 const title = document.createElement('span');
                 title.className = 'layer-title';
-                title.textContent = l.kind === 'text' ? `“${l.text}”` : (l.name || `Logo ${i + 1}`);
+                title.textContent = l.kind === 'text' ? `“${l.text.replace(/\n/g, ' / ')}”` : (l.name || `Logo ${i + 1}`);
                 const meta = document.createElement('span');
                 meta.className = 'layer-meta';
                 main.append(title, meta);
@@ -453,9 +538,17 @@ class OrderState {
         if (empty) empty.classList.toggle('hidden', layers.length > 0);
         const clearBtn = document.getElementById('layerClearBtn');
         if (clearBtn) clearBtn.disabled = layers.length === 0;
+        this.updateHistoryButtons();
         this.updateLayerRows();
         this.syncEditor();
         this.calculateTotal();
+    }
+
+    updateHistoryButtons() {
+        const pm = this.placement;
+        const u = document.getElementById('undoBtn'), r = document.getElementById('redoBtn');
+        if (u) u.disabled = !(pm && pm.canUndo());
+        if (r) r.disabled = !(pm && pm.canRedo());
     }
 
     /** Spot name and size text on each row (cheap; runs while dragging). */
@@ -473,7 +566,7 @@ class OrderState {
                 meta.textContent = `${s.label} · ${size.w.toFixed(1)} × ${size.h.toFixed(1)} cm`;
             }
             const title = li.querySelector('.layer-title');
-            if (title && l.kind === 'text') title.textContent = `“${l.text}”`;
+            if (title && l.kind === 'text') title.textContent = `“${l.text.replace(/\n/g, ' / ')}”`;
         });
     }
 
@@ -494,6 +587,22 @@ class OrderState {
         set('layerSizeVal', 'textContent', `${size.w.toFixed(1)} × ${size.h.toFixed(1)} cm`);
         set('layerRotate', 'value', String(Math.round(l.rotation)));
         set('layerRotateVal', 'textContent', `${Math.round(l.rotation)}°`);
+        const spotSel = document.getElementById('layerSpot');
+        if (spotSel) {
+            const opts = pm.spotOptions();
+            const key = pm.productId + '|' + opts.join('|');
+            if (spotSel.dataset.key !== key) {
+                spotSel.dataset.key = key;
+                spotSel.innerHTML = '';
+                const auto = document.createElement('option');
+                auto.value = '';
+                spotSel.appendChild(auto);
+                for (const o of opts) { const e = document.createElement('option'); e.value = o; e.textContent = o; spotSel.appendChild(e); }
+            }
+            const first = spotSel.options ? spotSel.options[0] : spotSel.children[0];
+            if (first) first.textContent = `Detected: ${pm.spotAt(l.anchor.p, l.anchor.n).label}`;
+            if (document.activeElement !== spotSel) spotSel.value = l.spot || '';
+        }
         const textRow = document.getElementById('layerTextRow');
         if (textRow) textRow.classList.toggle('hidden', l.kind !== 'text');
         if (l.kind === 'text') {
@@ -750,6 +859,7 @@ class OrderState {
         this.viewer = viewer;
         if (viewer.placement) viewer.placement.on((type) => this.onLayersChanged(type));
         // Replay any early actions
+        this.restoreDesign();
         while (this.queue.length > 0) {
             const action = this.queue.shift();
             try { action(); } catch (e) { console.error('Error replaying 3D action', e); }

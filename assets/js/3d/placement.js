@@ -238,6 +238,37 @@ const _m1 = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 const _ray = new THREE.Raycaster();
 const _ndc = new THREE.Vector2();
 
+/** Layer text: at most 4 lines and 120 characters, no control characters. */
+function cleanText(t) {
+    return String(t).replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
+        .split('\n').slice(0, 4).join('\n').slice(0, 120);
+}
+
+function stripImage(r) { const { image, ...rest } = r; return rest; }
+
+function loadImage(src) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+    });
+}
+
+/** Price area for a spot name the customer picked. */
+function areaOfLabel(label) {
+    const s = label.toLowerCase();
+    if (s.includes('sleeve')) return s.includes('right') ? 'sleeve-right' : 'sleeve-left';
+    if (s === 'hood') return 'hood';
+    if (s.includes('collar') && !s.includes('below')) return 'collar';
+    if (s.includes('nape') || s.includes('back') || s === 'strap') return 'back';
+    if (s.includes('side')) return s.includes('right') ? 'side-right' : 'side-left';
+    if (s.includes('peak') || s.includes('brim')) return 'brim';
+    if (s === 'top') return 'top';
+    if (s === 'handle') return 'handle';
+    return 'front';
+}
+
 /* ================================ the manager ================================ */
 
 let nextId = 1;
@@ -255,6 +286,8 @@ export class PlacementManager {
         this.method = 'embroidery';
         this.listeners = new Set();
         this.drag = null;
+        this.hist = {};                // productId -> { base, past[], future[] } (undo / redo)
+        this._commitTimer = 0;
         this.debug = /[?&]debug=1(?:&|$)/.test(window.location.search);
         this._ripple = Array.from({ length: 6 }, (_, k) => 5 * Math.sin((2 * Math.PI * k) / 6));
     }
@@ -288,6 +321,7 @@ export class PlacementManager {
             this.parts.push({ mesh: ch, grid: null, box });
         });
         for (const l of this.layers) this._renderArt(l), this._build(l);
+        if (!this.hist[productId]) this.hist[productId] = { base: this._snapshot(), past: [], future: [] };
         this.emit('product');
         this.viewer?.requestRender?.();
     }
@@ -322,33 +356,47 @@ export class PlacementManager {
         if (spec.kind === 'logo' && this.logoCount() >= PLACEMENT_CONFIG.maxLogos) return `You can upload up to ${PLACEMENT_CONFIG.maxLogos} logos per order.`;
 
         const small = PLACEMENT_CONFIG.smallDefault[this.productId] || 1;
-        const layer = {
-            id: 'L' + (nextId++),
-            kind: spec.kind,
-            text: spec.text || '',
-            font: spec.font || 'Inter',
-            color: spec.color || '#111827',
-            image: spec.image || null,
-            data: spec.data || '',
-            name: spec.name || '',
-            rotation: 0,
-            widthM: Math.min(this.maxWidthCm(), PLACEMENT_CONFIG.defaultWidthCm[spec.kind] * small) / 100,
-            anchor: null,
-            canvas: document.createElement('canvas'),
-            aspect: 1,
-            texture: null, bumpCanvas: null, bumpTexture: null, material: null, mesh: null
-        };
+        const layer = this._newLayer({
+            kind: spec.kind, text: spec.text, font: spec.font, color: spec.color,
+            image: spec.image, data: spec.data, name: spec.name,
+            widthM: Math.min(this.maxWidthCm(), PLACEMENT_CONFIG.defaultWidthCm[spec.kind] * small) / 100
+        });
         const hit = at ? this.hitGarment(at.x, at.y) : this._viewCentreHit();
         layer.anchor = hit ? this._anchorFrom(hit, layer.widthM) : this._defaultAnchor();
-        this._makeMaterial(layer);
         this.layers.push(layer);
         this.selectedId = layer.id;
         for (const l of this.layers) if (l !== layer) this._renderArt(l);   // drop old selection frame
         this._renderArt(layer);
         this._build(layer);
+        if (!this._quiet) this._commit();
         this.emit('add', layer);
         this.emit('select', layer);
         return layer;
+    }
+
+    /** Layer object from a plain record (new layers, undo, saved designs). */
+    _newLayer(r) {
+        const l = {
+            id: r.id || 'L' + (nextId++),
+            kind: r.kind === 'logo' ? 'logo' : 'text',
+            text: cleanText(r.text || ''),
+            font: r.font || 'Inter',
+            color: /^#[0-9a-f]{6}$/i.test(r.color || '') ? r.color : '#111827',
+            image: r.image || null,
+            data: r.data || '',
+            name: r.name || '',
+            spot: r.spot || '',                 // customer's own spot name ('' = detected)
+            rotation: Number.isFinite(r.rotation) ? r.rotation : 0,
+            widthM: Number.isFinite(r.widthM) ? r.widthM : 0.1,
+            anchor: r.p && r.n ? { p: new THREE.Vector3(...r.p), n: new THREE.Vector3(...r.n).normalize() } : null,
+            canvas: document.createElement('canvas'),
+            aspect: 1,
+            texture: null, bumpCanvas: null, bumpTexture: null, material: null, mesh: null
+        };
+        const m = /^L(\d+)$/.exec(l.id);
+        if (m) nextId = Math.max(nextId, +m[1] + 1);
+        this._makeMaterial(l);
+        return l;
     }
 
     /** patch: { text, font, color, widthCm, rotation } */
@@ -356,7 +404,9 @@ export class PlacementManager {
         const l = this.getLayer(id);
         if (!l) return;
         let art = false, geo = false;
-        if (typeof patch.text === 'string' && patch.text !== l.text) { l.text = patch.text.slice(0, 80); art = true; }
+        if (typeof patch.text === 'string' && cleanText(patch.text) && cleanText(patch.text) !== l.text) { l.text = cleanText(patch.text); art = true; }
+        let meta = false;
+        if (typeof patch.spot === 'string' && patch.spot !== l.spot) { l.spot = patch.spot.slice(0, 40); meta = true; }
         if (typeof patch.font === 'string' && patch.font !== l.font) { l.font = patch.font; art = true; }
         if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) { l.color = patch.color; art = true; }
         if (Number.isFinite(patch.widthCm)) {
@@ -371,7 +421,11 @@ export class PlacementManager {
         if (art) this._renderArt(l);
         if (art && Math.abs(aspect - l.aspect) > 1e-4) geo = true;
         if (geo) this._build(l);
-        if (art || geo) { this.viewer?.requestRender?.(); this.emit('change', l); }
+        if (art || geo || meta) {
+            this.viewer?.requestRender?.();
+            this._commitSoon();
+            this.emit('change', l);
+        }
     }
 
     removeLayer(id) {
@@ -381,6 +435,7 @@ export class PlacementManager {
         this._dispose(l);
         if (this.selectedId === id) this.selectedId = null;
         this.viewer?.requestRender?.();
+        this._commit();
         this.emit('remove', l);
     }
 
@@ -389,14 +444,30 @@ export class PlacementManager {
         this.layers.length = 0;
         this.selectedId = null;
         this.viewer?.requestRender?.();
+        this._commit();
         this.emit('clear');
+    }
+
+    /** "Start over": removes every layer of every product and forgets the undo history. */
+    clearAll() {
+        for (const l of this.layers) this._dispose(l);
+        for (const k in this.store) this.store[k].length = 0;
+        this.hist = {};
+        if (this.productId) this.hist[this.productId] = { base: [], past: [], future: [] };
+        this.selectedId = null;
+        this.viewer?.requestRender?.();
+        this.emit('clear');
+        this.emit('history');
     }
 
     /** Copy of a layer, a little lower on the garment. */
     duplicate(id) {
         const src = this.getLayer(id);
         if (!src) return null;
-        const res = this.addLayer({ kind: src.kind, text: src.text, font: src.font, color: src.color, image: src.image, data: src.data, name: src.name });
+        this._quiet = true;
+        let res;
+        try { res = this.addLayer({ kind: src.kind, text: src.text, font: src.font, color: src.color, image: src.image, data: src.data, name: src.name }); }
+        finally { this._quiet = false; }
         if (typeof res === 'string') return res;
         res.widthM = src.widthM;
         res.rotation = src.rotation;
@@ -405,6 +476,7 @@ export class PlacementManager {
         p.addScaledVector(down, src.widthM / src.aspect + 0.01);
         res.anchor = this._snapAnchor(p, n, res.widthM) || { p: src.anchor.p.clone(), n };
         this._build(res);
+        this._commit();
         this.emit('change', res);
         return res;
     }
@@ -468,18 +540,19 @@ export class PlacementManager {
             const font = (px) => `600 ${px}px "${l.font}", Arial, sans-serif`;
             const ctx0 = c.getContext('2d');
             ctx0.font = font(100);
-            const text = l.text || ' ';
-            const tw = Math.max(1, ctx0.measureText(text).width);
-            const px = Math.max(24, Math.min(160, (TEX_MAX * 0.88) / (tw / 100)));
-            const pad = Math.round(px * 0.18);
+            const lines = (l.text || ' ').split('\n');
+            const tw = Math.max(1, ...lines.map((t) => ctx0.measureText(t || ' ').width));
+            const px = Math.max(24, Math.min(160, (TEX_MAX * 0.88) / (tw / 100), (TEX_MAX * 0.88) / (lines.length * 1.2)));
+            const pad = Math.round(px * 0.18), lh = px * 1.2;
             w = Math.ceil((tw * px) / 100 + pad * 2);
-            h = Math.ceil(px * 1.3 + pad * 2);
+            h = Math.ceil(lh * (lines.length - 1) + px * 1.3 + pad * 2);
             draw = (ctx) => {
                 ctx.font = font(px);
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillStyle = l.color;
-                ctx.fillText(text, w / 2, h / 2 + px * 0.04);
+                const y0 = h / 2 - (lh * (lines.length - 1)) / 2 + px * 0.04;
+                lines.forEach((t, i) => ctx.fillText(t, w / 2, y0 + i * lh));
             };
             if (document.fonts && !document.fonts.check(font(px)) && !l._fontWait) {
                 l._fontWait = true;
@@ -793,6 +866,7 @@ export class PlacementManager {
         l.anchor = this._anchorFrom(h, l.widthM);
         this._build(l);
         this.viewer?.requestRender?.();
+        this._commit();
         this.emit('move', l);
         return true;
     }
@@ -816,6 +890,7 @@ export class PlacementManager {
             controls.enabled = true;
             canvas.style.cursor = '';
             if (!commit && d.before) { const l = this.getLayer(d.id); if (l) { l.anchor = d.before; this._build(l); this.viewer.requestRender(); } }
+            else this._commit();
             this.emit('move', this.getLayer(d.id));
         };
 
@@ -866,6 +941,16 @@ export class PlacementManager {
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); if (down && e.pointerId === down.id) { endDrag(false); down = null; } });
 
+        // Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo (not while typing)
+        window.addEventListener('keydown', (e) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+            const t = e.target;
+            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+            const k = e.key.toLowerCase();
+            if (k === 'z' && !e.shiftKey) { if (this.undo()) e.preventDefault(); }
+            else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (this.redo()) e.preventDefault(); }
+        });
+
         // Delete / Backspace removes the selected layer (not while typing)
         window.addEventListener('keydown', (e) => {
             if (!this.selectedId || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
@@ -907,6 +992,124 @@ export class PlacementManager {
             const s = this.spotAt(h.point, h.normal);
             box.textContent = `${s.label}  [${s.area}]\nx/halfW ${s.rx.toFixed(2)}  y/H ${s.ry.toFixed(2)}\nnormal ${h.normal.x.toFixed(2)} ${h.normal.y.toFixed(2)} ${h.normal.z.toFixed(2)}`;
         });
+    }
+
+    /* ---------------------------- undo / redo ---------------------------- */
+
+    /** Plain records of the current product's layers (images are shared, not copied). */
+    _snapshot() {
+        return this.layers.map((l) => this._record(l, true));
+    }
+
+    _record(l, withImage) {
+        const r = {
+            id: l.id, kind: l.kind, text: l.text, font: l.font, color: l.color, name: l.name, spot: l.spot,
+            rotation: l.rotation, widthM: l.widthM, data: l.data,
+            p: l.anchor ? l.anchor.p.toArray() : null, n: l.anchor ? l.anchor.n.toArray() : null
+        };
+        if (withImage) r.image = l.image;
+        return r;
+    }
+
+    _hist() {
+        const pid = this.productId;
+        if (!pid) return null;
+        return this.hist[pid] || (this.hist[pid] = { base: this._snapshot(), past: [], future: [] });
+    }
+
+    /** Records the current state as one undo step. */
+    _commit() {
+        clearTimeout(this._commitTimer);
+        this._commitTimer = 0;
+        const h = this._hist();
+        if (!h) return;
+        const now = this._snapshot();
+        if (JSON.stringify(now.map(stripImage)) === JSON.stringify(h.base.map(stripImage))) return;
+        h.past.push(h.base);
+        if (h.past.length > 60) h.past.shift();
+        h.base = now;
+        h.future.length = 0;
+        this.emit('history');
+    }
+
+    /** Slider / typing changes: one undo step after a short pause. */
+    _commitSoon() {
+        clearTimeout(this._commitTimer);
+        this._commitTimer = setTimeout(() => this._commit(), 450);
+    }
+
+    canUndo() { const h = this._hist(); return !!h && (h.past.length > 0 || !!this._commitTimer); }
+    canRedo() { const h = this._hist(); return !!h && h.future.length > 0; }
+
+    undo() {
+        if (this._commitTimer) this._commit();
+        const h = this._hist();
+        if (!h || !h.past.length || this.drag) return false;
+        h.future.push(h.base);
+        h.base = h.past.pop();
+        this._restore(h.base);
+        return true;
+    }
+
+    redo() {
+        const h = this._hist();
+        if (!h || !h.future.length || this.drag) return false;
+        h.past.push(h.base);
+        h.base = h.future.pop();
+        this._restore(h.base);
+        return true;
+    }
+
+    /** Replaces the current product's layers with a snapshot. */
+    _restore(records) {
+        for (const l of this.layers) this._dispose(l);
+        this.layers.length = 0;
+        for (const r of records) this.layers.push(this._newLayer(r));
+        if (!this.getLayer(this.selectedId)) this.selectedId = null;
+        for (const l of this.layers) { this._renderArt(l); this._build(l); }
+        this.viewer?.requestRender?.();
+        this.emit('clear');
+        this.emit('history');
+    }
+
+    /* ---------------------------- saved designs ---------------------------- */
+
+    /** Every product's layers as plain JSON-safe records (logo files as data URLs). */
+    exportAll() {
+        const out = {};
+        for (const pid in this.store) {
+            const list = this.store[pid].filter((l) => l.anchor).map((l) => this._record(l, false));
+            if (list.length) out[pid] = list;
+        }
+        return out;
+    }
+
+    /**
+     * Loads saved layers (from exportAll) for products that have none yet. Logo images are
+     * decoded first; the current product is drawn as soon as its images are ready.
+     */
+    importAll(products) {
+        const jobs = [];
+        for (const pid in products) {
+            if (!Array.isArray(products[pid]) || (this.store[pid] && this.store[pid].length)) continue;
+            const recs = products[pid].filter((r) => r && r.p && r.n && (r.kind === 'text' ? r.text : r.data)).slice(0, PLACEMENT_CONFIG.maxLayers);
+            jobs.push(Promise.all(recs.map((r) => (r.kind === 'logo' ? loadImage(r.data).then((image) => ({ ...r, image }), () => null) : Promise.resolve(r))))
+                .then((list) => {
+                    const layers = list.filter(Boolean).map((r) => this._newLayer(r));
+                    if (this.store[pid] && this.store[pid].length) return 0;
+                    this.store[pid] = layers;
+                    delete this.hist[pid];
+                    if (pid === this.productId) {
+                        this.layers = layers;
+                        for (const l of layers) { this._renderArt(l); this._build(l); }
+                        this.hist[pid] = { base: this._snapshot(), past: [], future: [] };
+                        this.viewer?.requestRender?.();
+                        this.emit('clear');
+                    }
+                    return layers.length;
+                }));
+        }
+        return Promise.all(jobs).then((n) => n.reduce((a, b) => a + b, 0));
     }
 
     /* ---------------------------- order info ---------------------------- */
@@ -953,7 +1156,27 @@ export class PlacementManager {
         return out('Back', 'back');
     }
 
-    spotOf(l) { return this.spotAt(l.anchor.p, l.anchor.n); }
+    /** Spot of a layer: the customer's own choice if set, else detected from its position. */
+    spotOf(l) {
+        const auto = this.spotAt(l.anchor.p, l.anchor.n);
+        if (!l.spot) return auto;
+        return { ...auto, label: l.spot, area: areaOfLabel(l.spot), auto: auto.label };
+    }
+
+    /** Spot names the customer can pick for the current product. */
+    spotOptions() {
+        const pid = this.productId;
+        if (GARMENTS.includes(pid)) {
+            const list = ['Centre chest', 'Left chest', 'Right chest', 'Front, middle', 'Front, lower', 'Upper back', 'Back, middle', 'Back, lower', 'Nape (below collar)', 'Left sleeve', 'Right sleeve', 'Left side', 'Right side'];
+            if (pid === 'hoodie') list.push('Hood');
+            if (pid === 'varsity' || pid === 'polo') list.push('Collar');
+            return list;
+        }
+        if (pid === 'cap') return ['Front', 'Left side', 'Right side', 'Back', 'Top', 'Peak (brim)'];
+        if (pid === 'visor') return ['Front', 'Left side', 'Right side', 'Peak (brim)', 'Strap'];
+        if (pid === 'bag') return ['Front', 'Back', 'Left side', 'Right side', 'Handle'];
+        return ['Front', 'Back'];
+    }
 
     sizeCm(l) {
         const w = l.widthM * 100;

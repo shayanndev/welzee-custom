@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createProceduralProduct, getContactShadowTexture } from './procedural.js';
-import { PlacementManager } from './placement.js?v=1.0.0';
+import { PlacementManager } from './placement.js?v=1.1.0';
 
 const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
 

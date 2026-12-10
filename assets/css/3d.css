@@ -192,3 +192,20 @@
     border-radius: .75rem;
     background: #fbfefc;
 }
+.dp-icon { padding: 6px 9px; }
+.dp-textarea { resize: vertical; min-height: 58px; line-height: 1.35; }
+.dp-restore {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #374151;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: .65rem;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+}
+.dp-restore.hidden { display: none; }
+.dp-restore i { color: #16a34a; }

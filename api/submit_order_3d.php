@@ -8,11 +8,13 @@
 // notification email that never exposes mail errors.
 //
 // Extra input (on top of the old JSON):
-//   logos:      [{ side: "front"|"back"|"rear", name, data }]   max 6, each max 5 MB
+//   logos:      [{ side: "front"|"back"|"rear", name, data, placement? }]   max 6, each max 5 MB
 //   printSides: ["front","back"]
+//   placements: [{ kind: "text"|"logo", spot, widthCm, heightCm, rotation,
+//                  text?, font?, color?, file?, logo? }]   max 12 (free placement anywhere)
 // Storage needs no database change: the first FRONT logo goes into logo_image_path
 // (as today); every other logo is saved in uploads/logos and listed in the enquiry
-// message text and in the notification email.
+// message text and in the notification email, together with the placement list.
 
 define('APP_JSON', true);
 require_once __DIR__ . '/../config/bootstrap.php';
@@ -36,6 +38,7 @@ const MAX_REQUEST_BYTES = 30 * 1024 * 1024;
 const MAX_DESIGN_BYTES  = 6 * 1024 * 1024;    // decoded design image
 const MAX_LOGO_BYTES    = 5 * 1024 * 1024;    // decoded logo (matches client-side 5MB limit)
 const MAX_LOGOS         = 6;
+const MAX_PLACEMENTS    = 12;
 const ALLOWED_PRODUCTS  = ['tshirt', 'polo', 'hoodie', 'varsity', 'cap', 'visor', 'bag'];
 const ALLOWED_SIZES     = ['S', 'M', 'L', 'XL', 'XXL'];
 const ALLOWED_METHODS   = ['embroidery', 'print'];
@@ -228,6 +231,7 @@ $qtyIn        = is_array($input['quantities'] ?? null) ? $input['quantities'] : 
 $designData   = is_string($input['designBase64'] ?? null) ? $input['designBase64'] : '';
 $logosIn      = is_array($input['logos'] ?? null) ? $input['logos'] : [];
 $sidesIn      = is_array($input['printSides'] ?? null) ? $input['printSides'] : [];
+$placementsIn = is_array($input['placements'] ?? null) ? $input['placements'] : [];
 
 $name  = clean_line((string)($contact['name'] ?? ''), 100);
 $email = clean_line((string)($contact['email'] ?? ''), 254);
@@ -288,6 +292,41 @@ if (count($logosIn) > MAX_LOGOS) {
     json_out(422, ['status' => 'error', 'message' => 'Too many logos. Please upload at most ' . MAX_LOGOS . ' logos per order.']);
 }
 
+// Placement list (free placement): every value cleaned and limited; unknown keys ignored
+if (count($placementsIn) > MAX_PLACEMENTS) {
+    json_out(422, ['status' => 'error', 'message' => 'Too many design items. Please use at most ' . MAX_PLACEMENTS . ' text and logo items.']);
+}
+$placements = [];
+foreach (array_values($placementsIn) as $pl) {
+    if (!is_array($pl)) {
+        json_out(422, ['status' => 'error', 'message' => 'Invalid design placement.']);
+    }
+    $kind = $pl['kind'] ?? '';
+    if ($kind !== 'text' && $kind !== 'logo') {
+        json_out(422, ['status' => 'error', 'message' => 'Invalid design placement.']);
+    }
+    $num = static fn($v, float $min, float $max): float => is_numeric($v) ? max($min, min($max, (float)$v)) : 0.0;
+    $item = [
+        'kind' => $kind,
+        'spot' => clean_line(is_string($pl['spot'] ?? null) ? $pl['spot'] : '', 60),
+        'w'    => round($num($pl['widthCm'] ?? null, 0, 100), 1),
+        'h'    => round($num($pl['heightCm'] ?? null, 0, 100), 1),
+        'rot'  => (int)round($num($pl['rotation'] ?? null, -180, 180)),
+    ];
+    if ($item['spot'] === '') {
+        $item['spot'] = 'Not set';
+    }
+    if ($kind === 'text') {
+        $item['text']  = clean_text(is_string($pl['text'] ?? null) ? $pl['text'] : '', 200);
+        $item['font']  = clean_line(is_string($pl['font'] ?? null) ? $pl['font'] : '', 40);
+        $col           = is_string($pl['color'] ?? null) ? $pl['color'] : '';
+        $item['color'] = preg_match('/^#[0-9a-fA-F]{6}$/', $col) ? strtolower($col) : '';
+    } else {
+        $item['file'] = clean_line(is_string($pl['file'] ?? null) ? $pl['file'] : '', 120);
+    }
+    $placements[] = $item;
+}
+
 try {
     $designBin = null;
     $designExt = null;
@@ -312,7 +351,9 @@ try {
             continue;
         }
         [$bin, $ext] = decode_image($logoData, ALLOWED_LOGO_EXT, MAX_LOGO_BYTES);
+        $plNo = $lg['placement'] ?? null;
         $logos[] = [
+            'pl'   => (is_int($plNo) && $plNo >= 1 && $plNo <= MAX_PLACEMENTS) ? $plNo : 0,
             'side' => $side,
             'name' => clean_line(is_string($lg['name'] ?? null) ? $lg['name'] : 'logo', 120),
             'bin'  => $bin,
@@ -350,9 +391,13 @@ try {
     }
 
     $perSide = [];
+    $logoByPlacement = [];   // placement number -> stored logo path
     foreach ($logos as $lg) {
         $path = store_upload($lg['bin'], $lg['ext'], 'logos', 'logo_');
         $savedFiles[] = APP_ROOT . '/' . $path;
+        if ($lg['pl'] > 0) {
+            $logoByPlacement[$lg['pl']] = $path;
+        }
         if ($logoPath === '' && $lg['side'] === 'front') {
             $logoPath = $path;
             continue;
@@ -370,6 +415,25 @@ try {
     $summary = '[3D customizer] Print sides: ' . ($printSides ? implode(', ', $printSides) : 'none') . '.';
     foreach ($extraLogos as $x) {
         $summary .= ' ' . $x['label'] . ': ' . $x['path'] . ($x['name'] !== '' ? ' (' . $x['name'] . ')' : '') . '.';
+    }
+    // Free placement: one line per text / logo
+    $placementLines = [];
+    foreach ($placements as $i => $pl) {
+        $n = $i + 1;
+        $line = $n . '. ' . ($pl['kind'] === 'text' ? 'Text "' . str_replace("\n", ' / ', $pl['text']) . '"' : 'Logo' . ($pl['file'] !== '' ? ' (' . $pl['file'] . ')' : ''));
+        $line .= ' - ' . $pl['spot'] . ' - ' . $pl['w'] . ' x ' . $pl['h'] . ' cm';
+        if ($pl['rot'] !== 0) {
+            $line .= ' - rotated ' . $pl['rot'] . ' deg';
+        }
+        if ($pl['kind'] === 'text') {
+            $line .= ($pl['font'] !== '' ? ' - ' . $pl['font'] : '') . ($pl['color'] !== '' ? ' ' . $pl['color'] : '');
+        } elseif (isset($logoByPlacement[$n])) {
+            $line .= ' - file: ' . $logoByPlacement[$n];
+        }
+        $placementLines[] = $line;
+    }
+    if ($placementLines) {
+        $summary .= "\nPlacements (approximate, confirm by email):\n" . implode("\n", $placementLines);
     }
     $message = $notes === '' ? $summary : $notes . "\n\n" . $summary;
 
@@ -459,9 +523,28 @@ if (!$smtpReady) {
         foreach ($quantities as $size => $qty) {
             $body .= '<li>' . e($size) . ': ' . (int)$qty . '</li>';
         }
-        $body .= '</ul><h3>Notes:</h3><p>' . nl2br(e($notes)) . '</p><hr>';
+        $body .= '</ul>';
+        if ($placements) {
+            $body .= '<h3>Design Placements (approximate, please confirm with the customer):</h3>'
+                   . '<table cellpadding="6" cellspacing="0" border="1" style="border-collapse:collapse;font-size:13px">'
+                   . '<tr style="background:#f3f4f6"><th>#</th><th>Item</th><th>Spot</th><th>Size (cm)</th><th>Rotation</th><th>Details</th></tr>';
+            foreach ($placements as $i => $pl) {
+                $n = $i + 1;
+                if ($pl['kind'] === 'text') {
+                    $itemHtml = 'Text: <strong>' . nl2br(e($pl['text'])) . '</strong>';
+                    $details  = e($pl['font']) . ($pl['color'] !== '' ? ' <span style="display:inline-block;width:10px;height:10px;border:1px solid #999;background:' . e($pl['color']) . '"></span> ' . e($pl['color']) : '');
+                } else {
+                    $itemHtml = 'Logo' . ($pl['file'] !== '' ? ': ' . e($pl['file']) : '');
+                    $details  = isset($logoByPlacement[$n]) ? '<a href="' . e($base . $logoByPlacement[$n]) . '">Download logo</a>' : '';
+                }
+                $body .= '<tr><td>' . $n . '</td><td>' . $itemHtml . '</td><td>' . e($pl['spot']) . '</td><td>'
+                       . e($pl['w'] . ' x ' . $pl['h']) . '</td><td>' . (int)$pl['rot'] . '&deg;</td><td>' . $details . '</td></tr>';
+            }
+            $body .= '</table><p style="font-size:12px;color:#6b7280">The mockup image shows front, back, left and right views.</p>';
+        }
+        $body .= '<h3>Notes:</h3><p>' . nl2br(e($notes)) . '</p><hr>';
         if ($designPath !== '') {
-            $body .= '<p><strong>Design Mockup Link (front/back views):</strong> <a href="' . e($base . $designPath) . '">View Mockup</a></p>';
+            $body .= '<p><strong>Design Mockup Link (front, back, left and right views):</strong> <a href="' . e($base . $designPath) . '">View Mockup</a></p>';
         }
         if ($logoPath !== '') {
             $body .= '<p><strong>Front Logo Link:</strong> <a href="' . e($base . $logoPath) . '">Download Logo</a></p>';

@@ -12,7 +12,7 @@ $pageDescription = 'Experience Welzee\'s interactive 3D apparel studio. Rotate g
 
 $extraHead = '
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.2.0">
+    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.3.0">
     <!-- Native ES Module Import Map for Self-Hosted Three.js r162 (Minified) -->
     <script type="importmap">
     {
@@ -132,13 +132,16 @@ include __DIR__ . '/includes/header.php';
                         <span class="text-sm font-bold text-gray-800">Your design</span>
                         <span id="artworkProductBadge" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">TSHIRT</span>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="undoBtn" class="dp-btn dp-icon" onclick="canvasManager.undo()" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="fa-solid fa-rotate-left"></i></button>
+                        <button type="button" id="redoBtn" class="dp-btn dp-icon" onclick="canvasManager.redo()" title="Redo (Ctrl+Y)" aria-label="Redo" disabled><i class="fa-solid fa-rotate-right"></i></button>
                         <button type="button" class="dp-btn" onclick="canvasManager.focusTextInput()"><i class="fa-solid fa-font"></i> Add text</button>
                         <button type="button" class="dp-btn" onclick="canvasManager.openLogoPicker()"><i class="fa-solid fa-image"></i> Add logo</button>
                     </div>
                 </div>
                 <p class="dp-help">Place text and logos <strong>anywhere</strong>: front, back, sleeves, hood or sides. <span class="dp-help-mouse">Drag a design on the garment to move it.</span><span class="dp-help-touch">Tap a design to select it, then drag it or tap a new spot on the garment.</span></p>
 
+                <p id="restoreNote" class="dp-restore hidden"><i class="fa-solid fa-clock-rotate-left"></i> We kept your last design from this browser. <button type="button" class="dp-link" onclick="canvasManager.startOver()">Start over</button></p>
                 <p id="layerEmpty" class="dp-empty"><i class="fa-regular fa-hand-pointer"></i> No text or logo yet. Add one and it appears in the middle of the view.</p>
                 <ul id="layerList" class="layer-list" aria-label="Text and logos on this product"></ul>
 
@@ -153,8 +156,8 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div id="layerTextRow" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                         <label class="sm:col-span-3 block">
-                            <span class="dp-label">Text</span>
-                            <input type="text" id="layerTextInput" maxlength="80" class="dp-input" oninput="canvasManager.updateLayerText(this.value)">
+                            <span class="dp-label">Text (press Enter for a new line, up to 4 lines)</span>
+                            <textarea id="layerTextInput" rows="2" maxlength="120" class="dp-input dp-textarea" oninput="canvasManager.updateLayerText(this.value)"></textarea>
                         </label>
                         <label class="block sm:col-span-2">
                             <span class="dp-label">Font</span>
@@ -172,6 +175,10 @@ include __DIR__ . '/includes/header.php';
                             <input type="color" id="textColor" class="dp-color" oninput="canvasManager.updateTextOptions()">
                         </label>
                     </div>
+                    <label class="block mb-3">
+                        <span class="dp-label">Spot name (for our team; change it if it is not right)</span>
+                        <select id="layerSpot" class="dp-input" onchange="canvasManager.setLayerSpot(this.value)"></select>
+                    </label>
                     <label class="block mb-3">
                         <span class="dp-label flex justify-between"><span>Size (width)</span><span id="layerSizeVal" class="text-gray-700"></span></span>
                         <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" oninput="canvasManager.setLayerSize(this.value)">
@@ -433,9 +440,9 @@ include __DIR__ . '/includes/header.php';
 <!-- Scripts -->
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.0.0"></script>
+<script src="assets/js/3d/order-state.js?v=2.1.0"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
-<script src="assets/js/3d/api-3d.js?v=1.1.0"></script>
+<script src="assets/js/3d/api-3d.js?v=1.2.0"></script>
 
 <!-- Layer B: Lazy-loaded 3D engine (placement of text and logos runs inside it) -->
 <script type="module">
@@ -515,7 +522,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.0.0');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.1.0');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {
