@@ -56,13 +56,14 @@ export const CUPBOARD_CONFIG = {
     cupboard: {
         height: 1.3,                  // body height (m), plinth included
         cornice: 0.035,               // top trim
-        depth: 0.42,
+        depth: 0.5,                   // deep enough for a hoodie at full size (products are kept behind the glass)
         minWidth: 0.72, maxWidth: 1.45,
         gapX: 0.16, gapY: 0.2,
         frame: 0.05,                  // side / top / bottom board thickness
         plinth: 0.1,
         doorThickness: 0.024,
-        stile: 0.05,                  // door frame width
+        stile: 0.05,                  // door top / bottom rail height
+        doorStile: 0.014,             // door side stiles: slim, so the meeting line does not cut the product
         railDrop: 0.07,               // rail below the interior top
         woodTints: ['#a8744a', '#8d5b36', '#b07d52', '#7f5233', '#9a6a43', '#86593a']
     },
@@ -78,7 +79,8 @@ export const CUPBOARD_CONFIG = {
         fillW: 0.9,                   // garment width / interior width (max; sleeves may nearly touch)
         bottomMargin: 0.05,           // interior fraction kept free under a garment
         cordFill: 0.42,               // caps / bags: item height / interior height
-        maxScale: 1.15, maxCordScale: 3
+        maxScale: 1.15, maxCordScale: 3,
+        depthMargin: 0.012            // m kept free in front of the back panel and behind the doors
     },
     doors: {
         hover: 0.38,                  // rad, hover peek
@@ -96,7 +98,7 @@ export const CUPBOARD_CONFIG = {
     variationLayout: {
         perRow: 6,                    // copies per rail
         perRowNarrow: 3,              // phones (2 x 3 grid): fewer, larger copies per rail
-        fillW: 0.86,                  // copy width / slot width (max)
+        fillW: 0.92,                  // copy width / slot width (max)
         cordFill: 0.62,               // caps / bags: copy height / row height
         gap: 0.03,                    // m between a row's hems and the rail below
         stagger: 45                   // ms between copies popping in
@@ -214,54 +216,83 @@ export function cupboardInterior(cfg, W) {
     return { x0: -W / 2 + CB.frame, x1: W / 2 - CB.frame, iw: W - 2 * CB.frame, y0, y1, ih: y1 - y0, z0, z1, railY: y1 - CB.railDrop, railZ: (z0 + z1) / 2 };
 }
 
-/** Scale and hanging offsets so one product fits the interior. */
+/**
+ * Depth rule (keeps every product inside the glass): info.zRange = [front-to-back extent]
+ * of the product in its hanging frame at scale 1 (measured when the model loads). It caps
+ * the scale to the interior depth and returns the rail depth that centres the product
+ * between the back panel and the doors. Without zRange: rail in the middle, no cap.
+ */
+function depthFit(cfg, info, interior) {
+    const zr = Array.isArray(info.zRange) ? info.zRange : null;
+    const avail = interior.z1 - interior.z0 - 2 * cfg.product.depthMargin;
+    const cap = zr && zr[1] - zr[0] > 1e-4 ? avail / (zr[1] - zr[0]) : Infinity;
+    const zMid = (interior.z0 + interior.z1) / 2;
+    const railZ = (s) => (zr ? clamp(zMid - (s * (zr[0] + zr[1])) / 2, interior.z0 + 0.03, interior.z1 - 0.03) : interior.railZ);
+    return { cap, railZ };
+}
+
+/** Scale and hanging offsets so one product fits the interior (width, height and depth). */
 export function fitProduct(cfg, info, interior) {
     const P = cfg.product, r = info.rack;
     const [w, h] = r.frontSize;
+    const D = depthFit(cfg, info, interior);
     if (info.type === 'hanger') {
         const A1 = r.hangerProfile[0][1];
         const sH = (interior.railY - P.hookLength - interior.y0 - P.bottomMargin * interior.ih) / A1;
-        const s = Math.max(0.05, Math.min(sH, (P.fillW * interior.iw) / w, P.maxScale));
-        return { s, centreBelow: P.hookLength + s * (A1 - h / 2), cordLen: 0, w: w * s, h: h * s };
+        const s = Math.max(0.05, Math.min(sH, (P.fillW * interior.iw) / w, P.maxScale, D.cap));
+        return { s, centreBelow: P.hookLength + s * (A1 - h / 2), cordLen: 0, w: w * s, h: h * s, railZ: D.railZ(s) };
     }
-    const s = Math.max(0.05, Math.min((P.cordFill * interior.ih) / h, (P.fillW * interior.iw) / w, P.maxCordScale));
+    const s = Math.max(0.05, Math.min((P.cordFill * interior.ih) / h, (P.fillW * interior.iw) / w, P.maxCordScale, D.cap));
     const cy = (interior.y0 + interior.y1) / 2;
     const above = s * (r.attach[1] - r.centerY);
     const cordLen = Math.max(0.04, interior.railY - cy - above);
-    return { s, centreBelow: cordLen + above, cordLen, w: w * s, h: h * s };
+    return { s, centreBelow: cordLen + above, cordLen, w: w * s, h: h * s, railZ: D.railZ(s) };
 }
 
 /**
- * Variations inside the cupboard: rows of rails (the cupboard rail is row 0), up to
- * perRow copies per row, a short last row centred. Same scale for every copy.
+ * Variations inside the cupboard: rows of rails, a short last row centred, same scale for
+ * every copy. Copies per row are chosen to make the copies as large as possible (up to
+ * perRow, perRowNarrow on phones); the block of rows is centred in the free height, so the
+ * rail comes down when the copies are width-limited (no empty lower half).
  */
 export function layoutVariations(cfg, info, interior, n, narrow) {
     const V = cfg.variationLayout, P = cfg.product, r = info.rack;
     const [w, h] = r.frontSize;
-    const perRow = Math.max(1, Math.min(narrow ? V.perRowNarrow : V.perRow, n));
-    const rows = Math.max(1, Math.ceil(n / perRow));
-    const top = interior.railY, bottom = interior.y0 + 0.02;
-    const rh = (top - bottom) / rows;
-    const sw = interior.iw / perRow;
-    let s, centreBelow, cordLen = 0;
-    if (info.type === 'hanger') {
-        const A1 = r.hangerProfile[0][1];
-        s = Math.max(0.05, Math.min((rh - P.hookLength - V.gap) / A1, (V.fillW * sw) / w, P.maxScale));
+    const D = depthFit(cfg, info, interior);
+    const top = interior.railY, bottom = interior.y0 + 0.02, avail = top - bottom;
+    const hanger = info.type === 'hanger';
+    const A1 = hanger ? r.hangerProfile[0][1] : 0;
+    const maxPer = Math.max(1, Math.min(narrow ? V.perRowNarrow : V.perRow, n));
+    const trial = (perRow) => {
+        const rows = Math.ceil(n / perRow), rh = avail / rows, sw = interior.iw / perRow;
+        const s = hanger
+            ? Math.max(0.05, Math.min((rh - P.hookLength - V.gap) / A1, (V.fillW * sw) / w, P.maxScale, D.cap))
+            : Math.max(0.05, Math.min((V.cordFill * rh) / h, (V.fillW * sw) / w, P.maxCordScale, D.cap));
+        return { perRow, rows, rh, sw, s };
+    };
+    let best = trial(maxPer);
+    for (let k = maxPer - 1; k >= 1; k--) { const t = trial(k); if (t.s > best.s * 1.03) best = t; }   // fewer rows unless clearly larger
+    const { perRow, rows, rh, sw, s } = best;
+    let centreBelow, cordLen = 0;
+    const rails = [];
+    if (hanger) {
         centreBelow = P.hookLength + s * (A1 - h / 2);
+        const need = P.hookLength + s * A1 + V.gap;               // rail to hem + gap, one row
+        const spare = Math.max(0, avail - rows * need) / (rows + 1);
+        for (let k = 0; k < rows; k++) rails.push(top - spare * (k + 1) - need * k);
     } else {
-        s = Math.max(0.05, Math.min((V.cordFill * rh) / h, (V.fillW * sw) / w, P.maxCordScale));
         const above = s * (r.attach[1] - r.centerY);
         cordLen = Math.max(0.03, rh * 0.5 - above);          // copy centred in its row
         centreBelow = cordLen + above;
+        for (let k = 0; k < rows; k++) rails.push(top - k * rh);
     }
-    const rails = [], slots = [];
-    for (let k = 0; k < rows; k++) rails.push(top - k * rh);
+    const slots = [];
     for (let i = 0; i < n; i++) {
         const row = Math.floor(i / perRow), c = i % perRow;
         const inRow = Math.min(perRow, n - row * perRow);
         slots.push({ i, row, x: -(inRow * sw) / 2 + sw / 2 + c * sw, y: rails[row] });
     }
-    return { perRow, rows, rh, sw, s, centreBelow, cordLen, w: w * s, h: h * s, rails, slots };
+    return { perRow, rows, rh, sw, s, centreBelow, cordLen, w: w * s, h: h * s, rails, slots, railZ: D.railZ(s) };
 }
 
 /**
@@ -341,20 +372,20 @@ function cupboardGeometry(cfg, W) {
         woodBox(W - 2 * fr, H - pl - 2 * fr, 0.012, 0, pl + fr + (H - pl - 2 * fr) / 2, 0.006, 0.38, false),   // back panel
         woodBox(W + 0.04, CB.cornice, D + 0.03, 0, H + CB.cornice / 2, (D + 0.03) / 2, 0.85, true)              // cornice
     ]);
-    const dw = (W - 2 * fr) / 2 - 0.003, dh = H - pl - 2 * fr - 0.006, dt = CB.doorThickness, st = CB.stile;
+    const dw = (W - 2 * fr) / 2 - 0.003, dh = H - pl - 2 * fr - 0.006, dt = CB.doorThickness, st = CB.stile, ds = CB.doorStile;
+    // slim side stiles (the two meeting stiles form one thin line), sturdier top / bottom rails, no glazing bar
     const door = BufferGeometryUtils.mergeGeometries([
-        woodBox(st, dh, dt, -(dw / 2 - st / 2), 0, 0, 1, false),
-        woodBox(st, dh, dt, dw / 2 - st / 2, 0, 0, 1, false),
-        woodBox(dw - 2 * st, st, dt, 0, dh / 2 - st / 2, 0, 0.96, true),
-        woodBox(dw - 2 * st, st * 1.3, dt, 0, -(dh / 2 - st * 0.65), 0, 0.96, true),
-        woodBox(dw - 2 * st, 0.018, dt * 0.8, 0, dh * 0.12, 0, 0.96, true)                    // glazing bar
+        woodBox(ds, dh, dt, -(dw / 2 - ds / 2), 0, 0, 1, false),
+        woodBox(ds, dh, dt, dw / 2 - ds / 2, 0, 0, 1, false),
+        woodBox(dw - 2 * ds, st, dt, 0, dh / 2 - st / 2, 0, 0.96, true),
+        woodBox(dw - 2 * ds, st * 1.3, dt, 0, -(dh / 2 - st * 0.65), 0, 0.96, true)
     ]);
-    const glass = new THREE.PlaneGeometry(dw - 2 * st + 0.01, dh - 2.3 * st + 0.01);
+    const glass = new THREE.PlaneGeometry(dw - 2 * ds + 0.006, dh - 2.3 * st + 0.01);
     glass.translate(0, -0.15 * st, 0);
+    // small brass knob on the meeting stile (replaces the bar handle that sat in front of the product)
     const handle = BufferGeometryUtils.mergeGeometries([
-        placed(new THREE.CylinderGeometry(0.006, 0.006, 0.13, 10), mat4().makeTranslation(0, 0, 0.024)),
-        placed(new THREE.CylinderGeometry(0.0045, 0.0045, 0.024, 8), mat4().makeRotationX(Math.PI / 2).setPosition(0, 0.05, 0.012)),
-        placed(new THREE.CylinderGeometry(0.0045, 0.0045, 0.024, 8), mat4().makeRotationX(Math.PI / 2).setPosition(0, -0.05, 0.012))
+        placed(new THREE.SphereGeometry(0.0105, 12, 8), mat4().makeTranslation(0, 0, 0.02)),
+        placed(new THREE.CylinderGeometry(0.004, 0.0055, 0.016, 8), mat4().makeRotationX(Math.PI / 2).setPosition(0, 0, 0.009))
     ]);
     const I = cupboardInterior(cfg, W);
     const rail = placed(new THREE.CylinderGeometry(0.008, 0.008, I.iw, 12), mat4().makeRotationZ(Math.PI / 2));
@@ -372,7 +403,7 @@ function cupboardGeometry(cfg, W) {
         placed(new THREE.BoxGeometry(0.05, 0.058, 0.018), mat4().makeTranslation(0, 0, 0.03)),
         placed(new THREE.TorusGeometry(0.017, 0.0045, 8, 18, Math.PI), mat4().makeTranslation(0, 0.029, 0.03))
     ]);
-    return { body, door, glass, handle, rail, glow, lock, dims: { W, H, D, fr, pl, dw, dh, dt } };
+    return { body, door, glass, handle, rail, glow, lock, dims: { W, H, D, fr, pl, dw, dh, dt, ds } };
 }
 
 /* ============================== styles ============================== */
@@ -408,21 +439,22 @@ function injectStyles() {
 .srm-back:focus-visible{outline:2px solid #22c55e;outline-offset:2px}
 .srm-zoomtitle{margin:0;font:700 12px/1.3 inherit;letter-spacing:.14em;text-transform:uppercase;color:#e5e7eb;text-shadow:0 2px 8px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srm-zoomtitle span{color:#9ca3af;font-weight:600;letter-spacing:.08em}
-.srm-bag{position:absolute;left:16px;bottom:14px;width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;z-index:3;opacity:0;transform:translateY(8px) scale(.9);transition:opacity .3s,transform .3s}
+.srm-bag{position:absolute;left:18px;bottom:calc(var(--srm-safe-bottom,0px) + 16px);width:92px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:3;opacity:0;transform:translateY(8px) scale(.9);transition:opacity .3s,transform .3s}
 .srm-root.has-pick .srm-bag{opacity:1;transform:none}
-.srm-bag svg{width:46px;height:58px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));overflow:visible}
+.srm-bag svg{width:64px;height:81px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55));overflow:visible}
 .srm-bag .srm-bag-dot{fill:var(--pick,#fff)}
-.srm-bag-label{font:700 10px/1 inherit;letter-spacing:.14em;text-transform:uppercase;color:#e5e7eb;text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap}
+.srm-bag-label{font:700 11px/1 inherit;letter-spacing:.14em;text-transform:uppercase;color:#e5e7eb;text-shadow:0 1px 4px rgba(0,0,0,.7);white-space:nowrap}
 .srm-bag.is-bounce svg{animation:srm-bounce .55s cubic-bezier(.3,1.6,.5,1)}
 @keyframes srm-bounce{0%{transform:scale(1)}30%{transform:scale(1.14,.9)}60%{transform:scale(.95,1.06)}100%{transform:scale(1)}}
-.srm-sparks{position:absolute;left:50%;top:26px;width:0;height:0}
+.srm-sparks{position:absolute;left:50%;top:38px;width:0;height:0}
 .srm-sparks i{position:absolute;left:-1px;top:-5px;width:2px;height:10px;border-radius:2px;background:var(--c,#f3d99b);opacity:0}
 .srm-bag.is-sparkle .srm-sparks i{animation:srm-spark .7s ease-out forwards}
 @keyframes srm-spark{0%{opacity:1;transform:rotate(var(--a)) translateY(-6px) scaleY(.6)}100%{opacity:0;transform:rotate(var(--a)) translateY(-34px) scaleY(1)}}
 @media (max-width:719px){
- .srm-bag{left:auto;right:12px;bottom:auto;top:8px;width:56px}
- .srm-bag svg{width:38px;height:48px}
- .srm-zoombar{right:78px}
+ .srm-bag{left:auto;right:10px;bottom:auto;top:16px;width:72px}
+ .srm-bag svg{width:50px;height:63px}
+ .srm-sparks{top:30px}
+ .srm-zoombar{right:88px}
 }
 @media (prefers-reduced-motion:reduce){.srm-bag.is-bounce svg,.srm-bag.is-sparkle .srm-sparks i{animation:none}}
 ` + PANEL_CSS;
@@ -494,7 +526,8 @@ export async function mountShowroom(container, options = {}) {
         '<span class="srm-sparks">' + Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg;--c:${['#f3d99b', '#86efac', '#ffffff'][i % 3]}"></i>`).join('') + '</span>' +
         '<span class="srm-bag-label">Your pick</span>';
     root.appendChild(bag);
-    const quick = createQuickView(root, { onClose: () => releasePick() });
+    const quick = createQuickView(root, { onClose: () => releasePick(), ctaText: 'Customise' });
+    const bagSvg = bag.querySelector('svg');
     let hud = null;
     if (debug) { hud = document.createElement('div'); hud.className = 'srm-hud'; root.appendChild(hud); }
     container.appendChild(root);
@@ -522,7 +555,7 @@ export async function mountShowroom(container, options = {}) {
     const radial = radialTexture();
     const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, vertexColors: true, roughness: 0.6, metalness: 0 });
     const hangerMat = new THREE.MeshStandardMaterial({ color: 0x8a5a35, roughness: 0.5 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a15a, metalness: 0.9, roughness: 0.32 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9a15a, metalness: 0.4, roughness: 0.35 });   // no env map: high metalness renders black
     const wireMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.85, roughness: 0.3 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x2b2f36, metalness: 0.55, roughness: 0.4 });
     const cordMat = new THREE.MeshStandardMaterial({ color: 0x8b7b69, roughness: 0.9 });
@@ -545,8 +578,7 @@ export async function mountShowroom(container, options = {}) {
     const N = featured.length;
     const nLocked = featured.filter((f) => f.locked).length;
     const varLists = featured.map((f) => (f.locked ? [] : variationsFor(cfg, f.id)));
-    const minPerRow = Math.max(1, Math.min(cfg.variationLayout.perRow, cfg.variationLayout.perRowNarrow));
-    const maxRows = Math.max(1, ...varLists.map((v) => Math.ceil(v.length / minPerRow)));
+    const maxRows = Math.max(1, ...varLists.map((v) => v.length));  // adaptive rows: at most one copy per row
     const RAIL_CAP = N + maxRows;                                 // + extra rails for variation rows
     let geo = cupboardGeometry(cfg, 1);
     const bodyMesh = instanced(geo.body, woodMat, N);
@@ -575,6 +607,7 @@ export async function mountShowroom(container, options = {}) {
         return {
             i, f, origin: V3(), fwd: 0,
             door: { a: 0, v: 0, target: 0 }, doorMoving: false,
+            railK: 0, railKT: 0,                              // 0 = rail for the grid copy, 1 = first variation rail
             box: new THREE.Box3(), group: null, plate: null, lockIdx: -1
         };
     });
@@ -747,6 +780,7 @@ export async function mountShowroom(container, options = {}) {
         for (const mm of [beams, wallPools, floorPools]) { mm.count = colsX.length; mm.instanceMatrix.needsUpdate = true; mm.computeBoundingSphere(); }
         gridCam.set(0, L.camY, L.camZ);
         gridLook.set(0, L.lookY, L.lookZ);
+        if (!quick.isOpen()) { zoomInsets.right = 0; zoomInsets.bottom = safeBottom(); }   // close-up keeps clear of the page's edge fade
         if (zoomCup) zoomView = computeZoomView(cfg, L, zoomCup.cell, { width: w, height: h }, zoomInsets);
         poseCamera();
         for (const c of cups) writeCupboard(c);
@@ -787,7 +821,7 @@ export async function mountShowroom(container, options = {}) {
         for (let j = 1; j < g.pieces.length; j++) {
             const p = g.pieces[j], sl = V.slots[j - 1];
             p.s = V.s; p.w = V.w; p.h = V.h; p.centreBelow = V.centreBelow; p.cordLen = V.cordLen;
-            p.local.set(sl.x, sl.y, interior.railZ);
+            p.local.set(sl.x, sl.y, V.railZ);
         }
     }
     /** Extra rails (variation rows 2..n) of the zoomed cupboard; they grow from the middle. */
@@ -797,7 +831,7 @@ export async function mountShowroom(container, options = {}) {
         for (let r = 0; r < RAIL_CAP - N; r++) {
             if (V && r + 1 < V.rails.length && k > 0.001) {
                 const O = zoomCup.origin;
-                M.A.compose(_v.set(O.x, O.y + V.rails[r + 1], O.z + interior.railZ), _q.identity(), _s.set(k, 1, 1));
+                M.A.compose(_v.set(O.x, O.y + V.rails[r + 1], O.z + V.railZ), _q.identity(), _s.set(k, 1, 1));
                 railMesh.setMatrixAt(N + r, M.A);
             } else railMesh.setMatrixAt(N + r, ZERO);
         }
@@ -808,8 +842,18 @@ export async function mountShowroom(container, options = {}) {
         const p = g.pieces[0];
         const fit = fitProduct(cfg, g.info, interior);
         p.s = fit.s; p.w = fit.w; p.h = fit.h; p.centreBelow = fit.centreBelow; p.cordLen = fit.cordLen;
-        p.local.set(0, interior.railY, interior.railZ);
+        p.local.set(0, interior.railY, fit.railZ);
+        g.gridRail = { y: interior.railY, z: fit.railZ };
     }
+    /** Cupboard rail: at the grid copy's hook, sliding to the first variation rail in the close-up. */
+    function railPos(c, out) {
+        const g = c.group, V = g && g.varLayout;
+        const a = g && g.gridRail ? g.gridRail : { y: interior.railY, z: interior.railZ };
+        if (!V || c.railK <= 0) return out.set(a.y, a.z);
+        const k = THREE.MathUtils.smootherstep(c.railK, 0, 1);
+        return out.set(a.y + (V.rails[0] - a.y) * k, a.z + (V.railZ - a.z) * k);
+    }
+    const _rp = new THREE.Vector2();
 
     // ---------- matrices ----------
     const M = { P: mat4(), S: mat4(), A: mat4(), B: mat4(), T: mat4(), O: mat4(), Z: mat4(), R: mat4() };
@@ -819,7 +863,8 @@ export async function mountShowroom(container, options = {}) {
         const d = geo.dims, O = c.origin;
         M.T.makeTranslation(O.x, O.y, O.z);
         bodyMesh.setMatrixAt(c.i, M.T);
-        M.A.makeTranslation(O.x, O.y + interior.railY, O.z + interior.railZ);
+        railPos(c, _rp);
+        M.A.makeTranslation(O.x, O.y + _rp.x, O.z + _rp.y);
         railMesh.setMatrixAt(c.i, M.A);
         glowMesh.setMatrixAt(c.i, M.T);
         const cy = O.y + d.pl + d.fr + 0.003 + d.dh / 2;
@@ -831,7 +876,7 @@ export async function mountShowroom(container, options = {}) {
             M.B.copy(M.A).multiply(M.T.makeTranslation(-side * d.dw / 2, 0, 0));
             doorMesh.setMatrixAt(idx, M.B);
             glassMesh.setMatrixAt(idx, M.B);
-            M.B.copy(M.A).multiply(M.T.makeTranslation(-side * (d.dw - 0.045), -d.dh * 0.04, d.dt / 2));
+            M.B.copy(M.A).multiply(M.T.makeTranslation(-side * (d.dw - d.ds / 2), -d.dh * 0.02, d.dt / 2));
             handleMesh.setMatrixAt(idx, M.B);
         }
         if (c.lockIdx >= 0) {
@@ -936,6 +981,11 @@ export async function mountShowroom(container, options = {}) {
             g.tiltM = mat4().makeRotationX(THREE.MathUtils.degToRad(num(g.rack.level, 0) + num(g.rack.tilt, 0)));
             g.holder = mat4().makeTranslation(-g.rack.attach[0], -g.rack.attach[1], -g.rack.attach[2]);
         }
+        // real front-to-back extent in the hanging frame: keeps the product behind the glass
+        g.info.zRange = pieceZRange(model, g.type === 'hanger' ? g.holder : mat4().multiplyMatrices(g.tiltM, g.holder));
+        fitGridPiece(g);
+        layoutVariationPieces(g);
+        writeCupboard(g.cup);
         g.ready = true;
         setGroupCount(g, 1);
         writePiece(g.pieces[0]);
@@ -1094,6 +1144,7 @@ export async function mountShowroom(container, options = {}) {
         if (zoomCup === c && zoomDir >= 0) return;
         const g = c.group;
         zoomCup = c; zoomDir = 1; opened = null; hovered = null;
+        c.railKT = 1;
         layoutVariationPieces(g);
         zoomView = computeZoomView(cfg, L, c.cell, viewSize(), zoomInsets);
         setGroupCount(g, g.capacity);
@@ -1112,6 +1163,7 @@ export async function mountShowroom(container, options = {}) {
         const hadFocus = root.contains(document.activeElement);
         releasePick(true);                                     // the pick goes straight back to its rail
         zoomDir = -1;
+        c.railKT = 0;
         setVarHover(null);
         if (armed) { armed.yaw.target = 0; armed = null; }
         showVariations(c.group, false);
@@ -1162,10 +1214,15 @@ export async function mountShowroom(container, options = {}) {
     const customizeUrl = typeof options.customizeUrl === 'function'
         ? options.customizeUrl
         : (id, hex) => `${base}custom_order_3d.php?product=${encodeURIComponent(id)}&color=${encodeURIComponent(hex)}`;
+    /** px at the bottom covered by the page (its edge fade): --srm-safe-bottom on the container. */
+    function safeBottom() {
+        const v = parseFloat(getComputedStyle(root).getPropertyValue('--srm-safe-bottom'));
+        return isFinite(v) ? Math.max(0, v) : 0;
+    }
     /** World point in front of the camera that projects onto the bag's centre. */
     function bagPoint(out) {
-        const r = canvas.getBoundingClientRect(), b = bag.getBoundingClientRect();
-        const cx = b.left + b.width / 2, cy = b.top + Math.min(b.height, 58) * 0.45;
+        const r = canvas.getBoundingClientRect(), b = bagSvg.getBoundingClientRect();
+        const cx = b.left + b.width / 2, cy = b.top + b.height * 0.55;
         ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
         _d.set(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
         return out.copy(camera.position).addScaledVector(_d, cfg.pick.bagDepth * camPos.distanceTo(camLook));
@@ -1182,9 +1239,52 @@ export async function mountShowroom(container, options = {}) {
         if (reduced) return;
         for (const cls of ['is-bounce', 'is-sparkle']) { bag.classList.remove(cls); void bag.offsetWidth; bag.classList.add(cls); }
     }
+    /**
+     * Quick-view preview: render the picked copy alone (front view, at rest, inside its lit
+     * cupboard) with a second camera and copy it into the panel's canvas. The normal frame is
+     * rendered again in the same task, so the snapshot frame never shows on screen.
+     */
+    const snapCam = new THREE.PerspectiveCamera(24, 1, 0.05, 80);
+    function snapshot(p) {
+        const out = quick.previewCanvas, ctx = out && out.getContext('2d');
+        const g = p.group;
+        if (!ctx || !g.ready || p.k < 0.5) return false;
+        const keep = [p.yaw.a, p.swing.a, p.tilt.a], veilOn = veil.visible;
+        try {
+            p.yaw.a = p.swing.a = p.tilt.a = 0;
+            for (const q of g.pieces) if (q !== p) zeroPiece(q);
+            writePiece(p);
+            flush(false);
+            veil.visible = false;
+            const el = renderer.domElement, W = el.width, H = el.height, a = out.width / out.height;
+            const cw = W / H >= a ? H * a : W, ch = W / H >= a ? H : W / a;
+            snapCam.aspect = W / H;
+            snapCam.updateProjectionMatrix();
+            const tan = Math.tan(THREE.MathUtils.degToRad(snapCam.fov / 2));
+            const yTop = p.pos.y + 0.03, yBot = p.pos.y - (p.centreBelow + p.h / 2) * p.k - 0.02;   // hook to hem
+            const hh = yTop - yBot, ww = p.w * p.k * 1.1, cy = (yTop + yBot) / 2;
+            const d = 1.08 * Math.max(hh / (2 * tan * (ch / H)), ww / (2 * tan * snapCam.aspect * (cw / W)));
+            snapCam.position.set(p.pos.x, cy + hh * 0.04, p.pos.z + d);
+            snapCam.lookAt(p.pos.x, cy, p.pos.z);
+            snapCam.updateMatrixWorld();
+            renderer.render(scene, snapCam);
+            ctx.clearRect(0, 0, out.width, out.height);
+            ctx.drawImage(el, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, out.width, out.height);
+            return true;
+        } catch (err) {
+            return false;
+        } finally {
+            veil.visible = veilOn;
+            [p.yaw.a, p.swing.a, p.tilt.a] = keep;
+            for (const q of g.pieces) writePiece(q);
+            flush(false);
+            renderer.render(scene, camera);
+        }
+    }
     function pickPiece(p) {
         if (!p || p.fly || p === picked) return;
         firstInteraction();
+        const shot = snapshot(p);                              // before it leaves the rail
         if (picked) sendBack(picked);
         picked = p;
         if (varHover === p) { varHover = null; root.classList.remove('is-hovering'); }
@@ -1192,7 +1292,7 @@ export async function mountShowroom(container, options = {}) {
         if (reduced) { p.k = p.kTarget = 0; writePiece(p); landInBag(p); }
         else { startFlight(p, 1); p.kTarget = p.k; }
         const g = p.group;
-        quick.open({ kicker: 'Your pick', name: g.cup.f.name, hex: p.hex, colorName: p.colorName, href: customizeUrl(g.id, p.hex) });
+        quick.open({ kicker: 'Your pick', name: g.cup.f.name, hex: p.hex, colorName: p.colorName, href: customizeUrl(g.id, p.hex), preview: shot });
         setQuickInsets(true);
         emit('pick', { product: g.id, color: p.hex });
         emit('pull', { product: g.id, color: p.hex });
@@ -1221,9 +1321,9 @@ export async function mountShowroom(container, options = {}) {
     }
     /** Keep the zoomed cupboard clear of the quick view: side panel (wide) or bottom sheet (phones). */
     function setQuickInsets(on) {
-        const w = root.clientWidth;
-        const right = on && w >= 720 ? Math.min(300, w - 32) + 32 : 0;
-        const bottom = on && w < 720 ? quick.el.offsetHeight + 24 : 0;
+        const w = root.clientWidth, safe = safeBottom();
+        const right = on && w >= 720 ? Math.min(quick.el.offsetWidth || 300, w - 32) + 32 : 0;
+        const bottom = on && w < 720 ? quick.el.offsetHeight + 24 + safe : safe;
         if (right === zoomInsets.right && bottom === zoomInsets.bottom) return;
         if (zoomCup && zoomT > 0) reframe = { cam: camPos.clone(), look: camLook.clone(), t: reduced ? 1 : 0 };
         zoomInsets.right = right; zoomInsets.bottom = bottom;
@@ -1306,6 +1406,15 @@ export async function mountShowroom(container, options = {}) {
             if (reduced) { d.a = d.target; d.v = 0; }
             else for (let i = 0; i < 2; i++) { d.v += (-DK * (d.a - d.target) - DC * d.v) * dt / 2; d.a += d.v * dt / 2; }
             if (Math.abs(d.a - d.target) < 0.0008 && Math.abs(d.v) < 0.002) { d.a = d.target; d.v = 0; c.doorMoving = false; }
+            writeCupboard(c);
+            active = true;
+        }
+
+        // cupboard rail sliding between the grid copy and the first variation rail
+        for (const c of cups) {
+            if (c.railK === c.railKT) continue;
+            c.railK = reduced ? c.railKT : c.railK + (c.railKT - c.railK) * (1 - Math.exp(-10 * dt));
+            if (Math.abs(c.railK - c.railKT) < 0.002) c.railK = c.railKT;
             writeCupboard(c);
             active = true;
         }
@@ -1424,6 +1533,25 @@ export async function mountShowroom(container, options = {}) {
             root.remove();
         }
     };
+}
+
+/** Front-to-back extent [min, max] of a model in a hanging frame (matrix), from its vertices. */
+function pieceZRange(model, frame) {
+    const v = new THREE.Vector3(), m = new THREE.Matrix4();
+    let lo = Infinity, hi = -Infinity;
+    model.updateMatrixWorld(true);
+    model.traverse((ch) => {
+        const pos = ch.isMesh && ch.geometry && ch.geometry.attributes.position;
+        if (!pos) return;
+        m.multiplyMatrices(frame, ch.matrixWorld);
+        const step = pos.count > 120000 ? 2 : 1;
+        for (let i = 0; i < pos.count; i += step) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(m);
+            if (v.z < lo) lo = v.z;
+            if (v.z > hi) hi = v.z;
+        }
+    });
+    return isFinite(lo) && hi > lo ? [lo - 0.004, hi + 0.004] : null;
 }
 
 function escapeHtml(s) {

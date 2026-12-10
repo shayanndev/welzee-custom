@@ -320,6 +320,14 @@ export function buildProductParts(model, conf, capacity, disposables) {
         const src = Array.isArray(child.material) ? child.material[0] : child.material;
         const mat = src.clone();
         mat.flatShading = false;
+        // Both sides of the fabric: single-sided garments let you see straight through an open
+        // hem, sleeve or pocket (a dark hole). The inside is drawn a little darker, like real fabric.
+        mat.side = THREE.DoubleSide;
+        mat.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>',
+                '#include <color_fragment>\n\tif ( ! gl_FrontFacing ) diffuseColor.rgb *= 0.62;');
+        };
+        mat.customProgramCacheKey = () => 'welzee-fabric-inside';
         const name = src.name || '';
         const fixedHex = typeof fixed[name] === 'string' && HEX_RE.test(fixed[name]) ? fixed[name] : null;
         const original = src.color ? '#' + src.color.getHexString() : '#ffffff';
@@ -339,7 +347,7 @@ export function buildProductParts(model, conf, capacity, disposables) {
 /* ============================ quick view ============================ */
 
 export const PANEL_CSS = `
-.srm-panel{position:absolute;top:16px;right:16px;bottom:16px;width:300px;max-width:calc(100% - 32px);max-height:520px;margin:auto 0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:22px 20px;border-radius:18px;background:rgba(14,16,20,.88);border:1px solid rgba(255,255,255,.12);color:#f3f4f6;box-shadow:0 20px 40px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transform:translateX(24px);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:4}
+.srm-panel{position:absolute;top:16px;right:16px;bottom:calc(var(--srm-safe-bottom,0px) + 16px);width:300px;max-width:calc(100% - 32px);max-height:620px;margin:auto 0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:22px 20px;border-radius:18px;background:rgba(14,16,20,.88);border:1px solid rgba(255,255,255,.12);color:#f3f4f6;box-shadow:0 20px 40px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transform:translateX(24px);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:4}
 .srm-root.is-pulled .srm-panel{opacity:1;transform:none;pointer-events:auto}
 .srm-kicker{margin:0;font:700 11px/1 inherit;letter-spacing:.12em;text-transform:uppercase;color:#86efac}
 .srm-name{margin:0;font:800 22px/1.2 inherit;color:#fff}
@@ -351,42 +359,55 @@ export const PANEL_CSS = `
 .srm-close{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#e5e7eb;font-size:20px;line-height:1;cursor:pointer}
 .srm-close:hover{background:rgba(255,255,255,.16)}
 .srm-close:focus-visible{outline:2px solid #22c55e}
+.srm-info{display:flex;flex-direction:column;gap:10px;min-width:0}
+.srm-preview{flex:1 1 auto;min-height:120px;max-height:340px;display:flex;align-items:center;justify-content:center;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse 80% 70% at 50% 30%,rgba(255,207,138,.22),rgba(15,23,42,.6) 75%);border:1px solid rgba(255,255,255,.08)}
+.srm-preview[hidden]{display:none}
+.srm-preview canvas{display:block;height:100%;max-height:340px;width:auto;max-width:100%;aspect-ratio:4/5}
 @media (max-width:719px){
- .srm-panel{top:auto;left:12px;right:12px;bottom:12px;width:auto;max-width:none;max-height:none;margin:0;padding:16px 16px 18px;gap:8px;transform:translateY(24px)}
+ .srm-panel{top:auto;left:12px;right:12px;bottom:calc(var(--srm-safe-bottom,0px) + 12px);width:auto;max-width:none;max-height:none;margin:0;padding:14px 46px 16px 14px;gap:14px;flex-direction:row;align-items:center;transform:translateY(24px)}
+ .srm-info{flex:1 1 auto;gap:8px}
+ .srm-preview{flex:0 0 92px;height:115px;min-height:0;max-height:none}
+ .srm-preview canvas{height:115px}
  .srm-name{font-size:18px}
 }
 `;
 
 /**
  * The quick-view panel (same markup and look on every layout).
- * open({ kicker, name, hex, colorName, href }), close(), isOpen(), el.
+ * open({ kicker, name, hex, colorName, href, preview }), close(), isOpen(), el,
+ * previewCanvas (320 x 400; draw into it, then open with preview: true to show it).
  */
-export function createQuickView(root, { onClose } = {}) {
+export function createQuickView(root, { onClose, ctaText = 'Customise' } = {}) {
     const panel = document.createElement('div');
     panel.className = 'srm-panel';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Selected piece');
     panel.innerHTML = '<button type="button" class="srm-close" aria-label="Close">&times;</button>' +
-        '<p class="srm-kicker"></p><h3 class="srm-name"></h3>' +
+        '<div class="srm-preview" hidden><canvas width="320" height="400" aria-hidden="true"></canvas></div>' +
+        '<div class="srm-info"><p class="srm-kicker"></p><h3 class="srm-name"></h3>' +
         '<p class="srm-color"><span class="srm-swatch"></span><span class="srm-color-name"></span></p>' +
-        '<a class="srm-cta" href="#">Customise <span aria-hidden="true">&rarr;</span></a>';
+        '<a class="srm-cta" href="#"><span class="srm-cta-text"></span> <span aria-hidden="true">&rarr;</span></a></div>';
     root.appendChild(panel);
     panel.inert = true;
     panel.setAttribute('aria-hidden', 'true');
     const q = (s) => panel.querySelector(s);
     const kicker = q('.srm-kicker'), name = q('.srm-name'), swatch = q('.srm-swatch'), color = q('.srm-color-name'), cta = q('.srm-cta');
+    const preview = q('.srm-preview');
+    q('.srm-cta-text').textContent = ctaText;
     q('.srm-close').addEventListener('click', () => { if (onClose) onClose(); });
     let open = false;
     return {
         el: panel,
+        previewCanvas: q('.srm-preview canvas'),
         isOpen: () => open,
         open(d, focus = true) {
+            preview.hidden = !d.preview;
             kicker.textContent = d.kicker || '';
             name.textContent = d.name || '';
             swatch.style.background = d.hex || '#ffffff';
             color.textContent = d.colorName || '';
             cta.href = d.href || '#';
-            cta.setAttribute('aria-label', `Customise ${d.name || ''} in ${d.colorName || ''}`.trim());
+            cta.setAttribute('aria-label', `${ctaText} ${d.name || ''}, ${d.colorName || ''}`.trim());
             root.classList.add('is-pulled');
             panel.inert = false;
             panel.removeAttribute('aria-hidden');
