@@ -1,8 +1,9 @@
 // assets/js/3d/api-3d.js
 // Copy of the ApiManager from assets/js/api.js for the 3D customizer.
 // Differences: posts to api/submit_order_3d.php and sends every logo with its print
-// side plus the list of decorated print sides. Same element IDs, modals, success
-// animation and CSRF handling as the original.
+// side (front / back / rear, for the current endpoint), the list of decorated sides and
+// "placements": every text / logo layer with its spot name, size in cm and rotation.
+// Same element IDs, modals, success animation and CSRF handling as the original.
 
 // Must match MAX_REQUEST_BYTES in api/submit_order_3d.php
 const API3D_MAX_REQUEST_BYTES = 30 * 1024 * 1024;
@@ -51,13 +52,16 @@ class ApiManager {
             const printSides = typeof canvasManager.getDecoratedSides === 'function'
                 ? canvasManager.getDecoratedSides()
                 : [];
+            const placements = typeof canvasManager.getPlacements === 'function'
+                ? canvasManager.getPlacements()
+                : [];
 
             if (uploadedLogos.length > API3D_MAX_LOGOS) {
-                alert(`Please use at most ${API3D_MAX_LOGOS} logos per order (all sides together). You currently have ${uploadedLogos.length}.`);
+                alert(`Please use at most ${API3D_MAX_LOGOS} logos per order. You currently have ${uploadedLogos.length}.`);
                 return;
             }
 
-            // Get Image Data (Heavy Process): one JPEG with front (+ back) views
+            // Get Image Data (Heavy Process): one JPEG with front, back, left and right views
             const designImage = canvasManager.getDesignData();
 
             // Get Form Data
@@ -78,7 +82,8 @@ class ApiManager {
                 contact: contactData,
                 designBase64: designImage,
                 logos: uploadedLogos,
-                printSides: printSides
+                printSides: printSides,
+                placements: placements
             };
 
             const body = JSON.stringify(payload);

@@ -1,6 +1,6 @@
 <?php
 // custom_order_3d.php
-// 3D Apparel Customizer for Welzee (Three.js r162 + Fabric.js live decal projection).
+// 3D Apparel Customizer for Welzee (Three.js r162; text and logos placed anywhere on the garment).
 // Standalone alternative to custom_order.php; existing 2D page remains untouched.
 
 header('X-Robots-Tag: noindex, nofollow');
@@ -12,7 +12,7 @@ $pageDescription = 'Experience Welzee\'s interactive 3D apparel studio. Rotate g
 
 $extraHead = '
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.1.0">
+    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.2.0">
     <!-- Native ES Module Import Map for Self-Hosted Three.js r162 (Minified) -->
     <script type="importmap">
     {
@@ -100,7 +100,15 @@ include __DIR__ . '/includes/header.php';
                 <!-- Interaction Hint -->
                 <div class="viewport-hint hidden sm:flex opacity-0 transition-opacity duration-300" id="viewportHint">
                     <i class="fa-solid fa-arrows-rotate"></i>
-                    <span>Drag to rotate • Scroll to zoom • Double-click to reset</span>
+                    <span>Drag to rotate • Drag a design to move it • Scroll to zoom</span>
+                </div>
+
+                <!-- Quick views (left = the wearer's left) -->
+                <div class="view-chips" role="group" aria-label="Turn the garment">
+                    <button type="button" onclick="canvasManager.showView('front')">Front</button>
+                    <button type="button" onclick="canvasManager.showView('back')">Back</button>
+                    <button type="button" onclick="canvasManager.showView('left')">Left</button>
+                    <button type="button" onclick="canvasManager.showView('right')">Right</button>
                 </div>
 
                 <!-- Viewport Overlay Quick Action -->
@@ -116,43 +124,77 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
-            <!-- Visible 2D Artwork Editor (Guides text and logo placement onto 3D garment) -->
-            <div class="artwork-editor-wrapper">
-                <div class="flex items-center justify-between mb-3 border-b border-gray-100 pb-2">
+            <!-- Design layers: every text / logo on the garment (built by order-state.js) -->
+            <div class="design-panel" id="designPanel">
+                <div class="design-panel-head">
                     <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-palette text-brand-600"></i>
-                        <span class="text-sm font-bold text-gray-800">Print & Embroidery Area Placement</span>
+                        <i class="fa-solid fa-layer-group text-brand-600"></i>
+                        <span class="text-sm font-bold text-gray-800">Your design</span>
+                        <span id="artworkProductBadge" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">TSHIRT</span>
                     </div>
-                    <span id="artworkProductBadge" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">TSHIRT</span>
-                </div>
-                <!-- Print side switch (buttons built by order-state.js from the product's print zones) -->
-                <div class="side-switch" id="sideSwitch" role="group" aria-label="Print side"></div>
-                <p class="text-xs text-gray-500 mb-3">Choose a side, then add text or upload a logo inside the print area below. Any edit reflects instantly on the 3D model above.</p>
-
-                <div class="artwork-canvas-container" id="artworkContainer">
-                    <div class="artwork-guide-boundary">
-                        <span>Print Area</span>
-                    </div>
-                    <canvas id="apparelCanvas" width="340" height="280"></canvas>
-                </div>
-
-                <!-- Canvas Controls -->
-                <div class="flex flex-wrap justify-between items-center gap-2 mt-4 pt-3 border-t border-gray-100">
                     <div class="flex gap-2">
-                        <button type="button" onclick="canvasManager.clearCanvas()"
-                            class="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg shadow-sm text-xs font-medium text-gray-700 hover:bg-gray-50 transition">
-                            <i class="fa-solid fa-trash-can text-gray-400"></i> Clear
-                        </button>
-                        <button type="button" onclick="canvasManager.deleteSelected()"
-                            class="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 rounded-lg shadow-sm text-xs font-medium text-red-600 hover:bg-red-50 transition">
-                            <i class="fa-solid fa-eraser text-red-400"></i> Delete Selected
-                        </button>
+                        <button type="button" class="dp-btn" onclick="canvasManager.focusTextInput()"><i class="fa-solid fa-font"></i> Add text</button>
+                        <button type="button" class="dp-btn" onclick="canvasManager.openLogoPicker()"><i class="fa-solid fa-image"></i> Add logo</button>
                     </div>
-                    <button type="button" onclick="canvasManager.downloadDesign()"
-                        class="flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 border border-brand-200 rounded-lg shadow-sm text-xs font-semibold text-brand-700 hover:bg-brand-100 transition">
+                </div>
+                <p class="dp-help">Place text and logos <strong>anywhere</strong>: front, back, sleeves, hood or sides. <span class="dp-help-mouse">Drag a design on the garment to move it.</span><span class="dp-help-touch">Tap a design to select it, then drag it or tap a new spot on the garment.</span></p>
+
+                <p id="layerEmpty" class="dp-empty"><i class="fa-regular fa-hand-pointer"></i> No text or logo yet. Add one and it appears in the middle of the view.</p>
+                <ul id="layerList" class="layer-list" aria-label="Text and logos on this product"></ul>
+
+                <!-- Controls for the selected layer -->
+                <div id="layerEditor" class="layer-editor hidden">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span id="layerEditorTitle" class="text-xs font-bold uppercase tracking-wider text-gray-500">Selected</span>
+                            <span id="layerEditorSpot" class="dp-spot"></span>
+                        </div>
+                        <button type="button" class="dp-link" onclick="canvasManager.deselect()">Done</button>
+                    </div>
+                    <div id="layerTextRow" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                        <label class="sm:col-span-3 block">
+                            <span class="dp-label">Text</span>
+                            <input type="text" id="layerTextInput" maxlength="80" class="dp-input" oninput="canvasManager.updateLayerText(this.value)">
+                        </label>
+                        <label class="block sm:col-span-2">
+                            <span class="dp-label">Font</span>
+                            <select id="fontFamily" class="dp-input" onchange="canvasManager.updateTextOptions()">
+                                <option value="Inter">Inter</option>
+                                <option value="Arial">Arial</option>
+                                <option value="Times New Roman">Times</option>
+                                <option value="Courier New">Courier</option>
+                                <option value="Georgia">Georgia</option>
+                                <option value="Impact">Impact</option>
+                            </select>
+                        </label>
+                        <label class="block">
+                            <span class="dp-label">Colour</span>
+                            <input type="color" id="textColor" class="dp-color" oninput="canvasManager.updateTextOptions()">
+                        </label>
+                    </div>
+                    <label class="block mb-3">
+                        <span class="dp-label flex justify-between"><span>Size (width)</span><span id="layerSizeVal" class="text-gray-700"></span></span>
+                        <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" oninput="canvasManager.setLayerSize(this.value)">
+                    </label>
+                    <label class="block mb-3">
+                        <span class="dp-label flex justify-between"><span>Rotation</span><span id="layerRotateVal" class="text-gray-700"></span></span>
+                        <input type="range" id="layerRotate" min="-180" max="180" step="1" class="dp-range" oninput="canvasManager.setLayerRotation(this.value)">
+                    </label>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="dp-btn" onclick="canvasManager.duplicateSelected()"><i class="fa-regular fa-clone"></i> Duplicate</button>
+                        <button type="button" class="dp-btn dp-btn-danger" onclick="canvasManager.deleteSelected()"><i class="fa-solid fa-trash-can"></i> Remove</button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-between items-center gap-2 mt-4 pt-3 border-t border-gray-100">
+                    <button type="button" id="layerClearBtn" onclick="canvasManager.clearCanvas()" class="dp-btn" disabled>
+                        <i class="fa-solid fa-trash-can text-gray-400"></i> Clear all
+                    </button>
+                    <button type="button" onclick="canvasManager.downloadDesign()" class="dp-btn dp-btn-brand">
                         <i class="fa-solid fa-camera"></i> Save 3D Snapshot
                     </button>
                 </div>
+                <p class="dp-note"><i class="fa-regular fa-envelope"></i> Every design is checked by our team. We email you a proof with placement and final price before production.</p>
             </div>
 
         </div>
@@ -249,29 +291,12 @@ include __DIR__ . '/includes/header.php';
                     <div class="flex gap-2">
                         <input type="text" id="textInput"
                             class="flex-grow border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition"
-                            placeholder="e.g. Your Company Name">
+                            placeholder="e.g. Your Company Name" maxlength="80">
                         <button type="button" onclick="canvasManager.addText()"
                             class="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-900 transition shadow-sm whitespace-nowrap">Add</button>
                     </div>
 
-                    <!-- Text Stylings (Shown when text is selected) -->
-                    <div id="textControls" class="hidden mt-4 grid grid-cols-2 gap-3 p-3 bg-white rounded-lg border border-gray-200">
-                        <div>
-                            <label class="block text-xs text-gray-500 mb-1">Color</label>
-                            <input type="color" id="textColor" class="w-full h-8 rounded cursor-pointer border-0 p-0"
-                                onchange="canvasManager.updateTextOptions()">
-                        </div>
-                        <div>
-                            <label class="block text-xs text-gray-500 mb-1">Font</label>
-                            <select id="fontFamily" class="w-full border-gray-200 text-sm rounded cursor-pointer shadow-sm p-1.5"
-                                onchange="canvasManager.updateTextOptions()">
-                                <option value="Inter">Inter</option>
-                                <option value="Arial">Arial</option>
-                                <option value="Times New Roman">Times</option>
-                                <option value="Courier New">Courier</option>
-                            </select>
-                        </div>
-                    </div>
+                    <p class="text-xs text-gray-500 mt-2">It appears in the middle of the 3D view. Move it anywhere on the garment.</p>
                 </div>
 
                 <div class="bg-gray-50 p-4 rounded-xl">
@@ -282,7 +307,7 @@ include __DIR__ . '/includes/header.php';
                             accept="image/png, image/jpeg, image/jpg, image/svg+xml">
                         <i class="fa-solid fa-cloud-arrow-up text-3xl text-brand-500 mb-2"></i>
                         <p class="text-sm font-medium text-gray-700">Click or drag logo here</p>
-                        <p class="text-xs text-gray-500 mt-1">PNG, JPG, SVG up to 5MB</p>
+                        <p class="text-xs text-gray-500 mt-1">PNG, JPG, SVG up to 5MB · up to 6 logos</p>
                     </div>
                 </div>
             </div>
@@ -408,11 +433,11 @@ include __DIR__ . '/includes/header.php';
 <!-- Scripts -->
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=1.4.0"></script>
-<!-- 3D API client (front + back logos) -> api/submit_order_3d.php -->
-<script src="assets/js/3d/api-3d.js?v=1.0.0"></script>
+<script src="assets/js/3d/order-state.js?v=2.0.0"></script>
+<!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
+<script src="assets/js/3d/api-3d.js?v=1.1.0"></script>
 
-<!-- Layer B: Lazy-loaded 3D Engine & Fabric.js Integration -->
+<!-- Layer B: Lazy-loaded 3D engine (placement of text and logos runs inside it) -->
 <script type="module">
 function isWebGLAvailable() {
     try {
@@ -434,134 +459,20 @@ function loadScript(src) {
 }
 
 let studioStarted = false;
-let fabricLoaded = false;
 let viewerInstance = null;
-let fabricCanvasInstance = null;
+let studioPromise = null;
 
-// Initialize Fabric.js 2D Artwork Canvas lazily
-async function initFabric(viewer) {
-    if (fabricLoaded) return;
-    fabricLoaded = true;
-
-    if (typeof fabric === 'undefined') {
-        await loadScript('<?php echo $base_url; ?>assets/js/3d/lib/fabric-5.3.1/fabric.min.js');
+// Order state asks for the 3D studio when a customer adds text or a logo before 3D runs
+window.ensure3D = function () {
+    if (!studioPromise) {
+        const overlay = document.getElementById('lowSpecOverlay');
+        if (overlay) overlay.classList.add('hidden');
+        studioPromise = start3DStudio();
     }
-
-    const fabricCanvas = new fabric.Canvas('apparelCanvas', {
-        preserveObjectStacking: true,
-        selection: true,
-        backgroundColor: 'transparent'
-    });
-    fabricCanvasInstance = fabricCanvas;
-
-    // Connect to decal manager
-    if (viewer && viewer.decalManager) {
-        viewer.decalManager.bindFabricCanvas(fabricCanvas);
-    }
-
-    if (window.canvasManager) {
-        window.canvasManager.attachFabricCanvas(fabricCanvas);
-    }
-    window.fabricCanvas = fabricCanvas;
-
-    // Logo Uploader
-    const uploadInput = document.getElementById('uploadImage');
-    const dropzone = document.getElementById('dropzone');
-
-    if (uploadInput) {
-        uploadInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            if (!file.type.match('image.*')) {
-                alert('Please upload a valid image file (PNG, JPG, SVG).');
-                return;
-            }
-            if (file.size > 5 * 1024 * 1024) {
-                alert('File size exceeds 5MB limit.');
-                return;
-            }
-            if (window.canvasManager && canvasManager.getExtractedLogos().length >= 6) {
-                alert('You can upload up to 6 logos per order (all sides together).');
-                uploadInput.value = '';
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = (f) => {
-                const data = f.target.result;
-                fabric.Image.fromURL(data, (img) => {
-                    if (img.width > 160) {
-                        img.scaleToWidth(160);
-                    }
-                    img.set({
-                        left: fabricCanvas.width / 2,
-                        top: fabricCanvas.height / 2,
-                        originX: 'center',
-                        originY: 'center',
-                        cornerColor: '#22c55e',
-                        cornerStrokeColor: '#16a34a',
-                        borderColor: '#22c55e',
-                        transparentCorners: false,
-                        customType: 'design_logo'
-                    });
-                    img.originalLogoData = data;
-                    img.originalFileName = file.name;
-
-                    fabricCanvas.add(img);
-                    fabricCanvas.setActiveObject(img);
-                    fabricCanvas.renderAll();
-                });
-            };
-            reader.readAsDataURL(file);
-            uploadInput.value = '';
-        });
-
-        uploadInput.addEventListener('dragenter', () => dropzone && dropzone.classList.add('bg-brand-50', 'border-brand-300'));
-        uploadInput.addEventListener('dragleave', () => dropzone && dropzone.classList.remove('bg-brand-50', 'border-brand-300'));
-        uploadInput.addEventListener('drop', () => dropzone && dropzone.classList.remove('bg-brand-50', 'border-brand-300'));
-    }
-
-    // Selection handling
-    function handleSelection(obj) {
-        const controls = document.getElementById('textControls');
-        if (obj && (obj.type === 'i-text' || obj.type === 'text')) {
-            if (controls) {
-                controls.classList.remove('hidden');
-                const colorEl = document.getElementById('textColor');
-                const fontEl = document.getElementById('fontFamily');
-                if (colorEl) colorEl.value = obj.fill || '#000000';
-                if (fontEl) fontEl.value = obj.fontFamily || 'Inter';
-            }
-        } else {
-            if (controls) controls.classList.add('hidden');
-        }
-    }
-
-    fabricCanvas.on('selection:created', (e) => handleSelection(e.selected[0]));
-    fabricCanvas.on('selection:updated', (e) => handleSelection(e.selected[0]));
-    fabricCanvas.on('selection:cleared', () => {
-        const controls = document.getElementById('textControls');
-        if (controls) controls.classList.add('hidden');
-    });
-}
-
-// Global hook if user clicks text/upload before fabric loads
-window.triggerFabricLoad = function(callback) {
-    if (!studioStarted) {
-        start3DStudio().then(() => {
-            initFabric(viewerInstance).then(() => {
-                if (callback) callback();
-            });
-        });
-    } else {
-        initFabric(viewerInstance).then(() => {
-            if (callback) callback();
-        });
-    }
+    return studioPromise;
 };
 
-window.start3DStudio = () => start3DStudio();
+window.start3DStudio = () => window.ensure3D();
 
 // ---------- Classic-view preference (per browser; storage can be blocked) ----------
 const VIEW_PREF_KEY = 'welzee_view_pref';
@@ -604,7 +515,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=1.4.0');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.0.0');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {
@@ -627,8 +538,6 @@ async function start3DStudio() {
                 hint.classList.remove('opacity-0');
             }
 
-            // Lazily load Fabric.js only after 3D first frame
-            initFabric(viewerInstance);
         }, { once: true });
 
         const viewer = new ApparelViewer('viewport3d', '<?php echo $base_url; ?>assets/js/3d/models.manifest.json?v=1.5.0');
@@ -675,7 +584,7 @@ if (saveData || prefersClassic) {
         btnExplore.addEventListener('click', () => {
             if (prefersClassic) setViewPref(null);      // "Try 3D" forgets the classic choice
             if (lowSpecOverlay) lowSpecOverlay.classList.add('hidden');
-            start3DStudio();
+            window.ensure3D();
         });
     }
     if (saveData && !prefersClassic) {
@@ -685,16 +594,16 @@ if (saveData || prefersClassic) {
             vp.addEventListener('click', (ev) => {
                 if (studioStarted || (ev.target.closest && ev.target.closest('a'))) return;
                 if (lowSpecOverlay) lowSpecOverlay.classList.add('hidden');
-                start3DStudio();
+                window.ensure3D();
             }, { once: true });
         }
     }
 } else {
     const onWindowLoad = () => {
         if ('requestIdleCallback' in window) {
-            requestIdleCallback(() => start3DStudio(), { timeout: 1500 });
+            requestIdleCallback(() => window.ensure3D(), { timeout: 1500 });
         } else {
-            setTimeout(() => start3DStudio(), 100);
+            setTimeout(() => window.ensure3D(), 100);
         }
     };
 
