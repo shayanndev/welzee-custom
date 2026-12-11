@@ -4,39 +4,43 @@
  * Layer A: OrderState & Bridge Manager for Welzee 3D Customizer.
  * Loads synchronously on DOMContentLoaded. Zero Three.js dependency.
  *
- * Implements the exact CanvasManager interface required by api.js and inline onclicks:
+ * Implements the CanvasManager interface used by api-3d.js and the inline onclicks:
  * - Immediate sizes/quantities UI & calculation
  * - Currency integration (CurrencyChanged, CurrencyReady)
  * - Product & color selection state
- * - Bridge to 2D Fabric artwork canvas & 3D WebGL viewer
+ * - Free placement: text and logo "layers" anywhere on the 3D garment
+ *   (assets/js/3d/placement.js does the 3D work; this file runs the panel UI)
  * - Call queueing to safely handle any early clicks before 3D loads
- * - Per-product, per-side artwork (front / back / rear) with a side switch
  */
 
 /* ===================== PRICE ESTIMATE SETTINGS (owner can change) =====================
  * BASE_UNIT_PRICE_USD: indicative price per piece (same $15 benchmark as the 2D customizer).
- * EXTRA_SIDE_SURCHARGE_PERCENT: every decorated side AFTER the first adds this percentage
- *   of the base unit price, per piece. Example with 30: front + back = 15 + 4.50 = $19.50/pc.
- *   One decorated side = no surcharge.
+ * EXTRA_AREA_SURCHARGE_PERCENT: every decorated AREA after the first (front, back, left
+ *   sleeve, right sleeve, hood, side ...) adds this percentage of the base unit price, per
+ *   piece. Example with 30: front + back + one sleeve = 15 + 2 x 4.50 = $24/pc.
+ *   Final price is always confirmed by email.
  * ===================================================================================== */
 const BASE_UNIT_PRICE_USD = 15;
-const EXTRA_SIDE_SURCHARGE_PERCENT = 30;
+const EXTRA_AREA_SURCHARGE_PERCENT = 30;
+const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
-// Extra Fabric properties saved with each side (logo originals are needed for the order)
-const FABRIC_JSON_PROPS = ['customType', 'originalLogoData', 'originalFileName'];
+// The design is kept in this browser (localStorage) so a refresh does not lose it.
+// Cleared after a successful order or with "Start over". Older than SAVE_DAYS = ignored.
+const SAVE_KEY = 'welzee_3d_design_v1';
+const SAVE_DAYS = 30;
 
 // Parts that do NOT take the chosen colour (must match fixedMaterialColors in models.manifest.json).
-// Shown next to the colour name so the customer knows, e.g. varsity: body = chosen colour.
 const FIXED_PART_NOTES = {
     varsity: 'body colour · sleeves stay cream'
 };
 
-// Used until the 3D manifest is loaded (must match models.manifest.json printZones)
-const FALLBACK_SIDES = {
-    cap: [{ id: 'front', label: 'Front' }, { id: 'rear', label: 'Rear' }],
-    visor: [{ id: 'front', label: 'Front' }],
-    _default: [{ id: 'front', label: 'Front' }, { id: 'back', label: 'Back' }]
-};
+// The four views used for buttons and for the order image (left = wearer's left)
+const ORDER_VIEWS = [
+    { id: 'front', label: 'Front' },
+    { id: 'back', label: 'Back' },
+    { id: 'left', label: 'Left side' },
+    { id: 'right', label: 'Right side' }
+];
 
 class OrderState {
     constructor() {
@@ -44,16 +48,10 @@ class OrderState {
         this.currentColorHex = '#ffffff';
         this.designMethod = 'embroidery';
         this.viewer = null;
-        this.fabricCanvas = null;
         this.queue = [];
-        this.extractedLogos = [];
-
-        // Artwork kept while the page is open: artworkStore[product][side] = Fabric JSON
-        this.activeSide = 'front';
-        this.artworkStore = {};
-        this._loadToken = 0;
-        this._sideLoading = false;
-        this._artTimer = null;
+        this._layerTimer = null;
+        this._pendingLogos = 0;
+        this._saveTimer = null;
 
         this.colorNameMap = {
             '#ffffff': 'White',
@@ -77,7 +75,13 @@ class OrderState {
         this.initUrlParams();
         this.initSizes();
         this.bindCurrencyEvents();
-        this.renderSideSwitch();
+        this.bindLogoUpload();
+        this.renderLayers();
+    }
+
+    /** Free-placement engine (null until the 3D view is ready). */
+    get placement() {
+        return this.viewer?.placement || null;
     }
 
     /**
@@ -143,9 +147,9 @@ class OrderState {
         const totalQtyEl = document.getElementById('totalQuantityDisplay');
         if (totalQtyEl) totalQtyEl.innerText = qty;
 
-        // Each decorated side after the first adds EXTRA_SIDE_SURCHARGE_PERCENT of the base unit price
-        const extraSides = Math.max(0, this.getDecoratedSides().length - 1);
-        const unitUsd = BASE_UNIT_PRICE_USD * (1 + (extraSides * EXTRA_SIDE_SURCHARGE_PERCENT) / 100);
+        // Each decorated area after the first adds EXTRA_AREA_SURCHARGE_PERCENT of the base unit price
+        const extraAreas = Math.max(0, this.getDecoratedAreas().length - 1);
+        const unitUsd = BASE_UNIT_PRICE_USD * (1 + (extraAreas * EXTRA_AREA_SURCHARGE_PERCENT) / 100);
         const usdTotal = qty * unitUsd;
 
         const displayEl = document.getElementById('totalPriceDisplay') || document.getElementById('totalPrice');
@@ -155,9 +159,9 @@ class OrderState {
 
         const noteEl = document.getElementById('sideSurchargeNote');
         if (noteEl) {
-            if (extraSides > 0) {
-                const what = extraSides === 1 ? 'second print side' : `${extraSides} extra print sides`;
-                noteEl.innerText = `Includes ${what} (+${extraSides * EXTRA_SIDE_SURCHARGE_PERCENT}% est.)`;
+            if (extraAreas > 0) {
+                const what = extraAreas === 1 ? 'one extra decoration area' : `${extraAreas} extra decoration areas`;
+                noteEl.innerText = `Includes ${what} (+${extraAreas * EXTRA_AREA_SURCHARGE_PERCENT}% est.)`;
                 noteEl.classList.remove('hidden');
             } else {
                 noteEl.classList.add('hidden');
@@ -181,17 +185,11 @@ class OrderState {
     }
 
     /**
-     * Product Selection (called from product tabs, URL, or programmatically)
+     * Product Selection (called from product tabs, URL, or programmatically).
+     * Every product keeps its own layers while the page is open.
      */
     setProduct(productId, imgUrl) {
-        const prevProduct = this.currentProduct;
-        const productChanged = prevProduct !== productId;
-
-        // Keep the current side's artwork for the product we are leaving
-        if (productChanged) this.saveActiveSide();
-
         this.currentProduct = productId;
-        if (productChanged) this.activeSide = 'front';
 
         // Update UI Button states matching customizer.js exactly
         document.querySelectorAll('.product-btn').forEach(btn => {
@@ -215,11 +213,8 @@ class OrderState {
             if (activeText) activeText.classList.replace('text-gray-600', 'text-gray-800');
         }
 
-        // Update artwork product badge chip
         const badge = document.getElementById('artworkProductBadge');
-        if (badge) {
-            badge.innerText = productId.toUpperCase();
-        }
+        if (badge) badge.innerText = productId.toUpperCase();
 
         // Update static poster immediately
         const poster = document.getElementById('viewportPoster');
@@ -229,222 +224,417 @@ class OrderState {
         }
 
         this.updateFixedPartsNote();
-
-        // Side switch + restore this product's artwork (editor = front, other sides -> 3D textures)
-        this.renderSideSwitch();
-        if (productChanged && this.fabricCanvas) {
-            const dm = this.viewer?.decalManager;
-            if (dm) {
-                dm.setActiveSide(this.activeSide);
-                dm.clearAllSides();
-            }
-            this.loadSideIntoEditor(this.activeSide);
-            this.renderInactiveSides();
-        }
         this.calculateTotal();
 
-        // Inform 3D viewer if loaded, then face the active side
+        // Inform 3D viewer if loaded (the placement engine switches to this product's layers)
         const load = () => {
             if (!this.viewer) return;
-            Promise.resolve(this.viewer.loadProduct(productId)).then(() => {
-                if (this.currentProduct === productId) this.viewer.rotateToSide?.(this.activeSide);
-            });
+            Promise.resolve(this.viewer.loadProduct(productId)).then(() => this.renderLayers());
         };
         if (this.viewer) load(); else this.queue.push(load);
-
-        // Update guide aspect ratio in 2D artwork canvas
-        this.updateArtworkGuideAspect(productId);
-    }
-
-    /* ---------------------------- Print sides ---------------------------- */
-
-    /** [{id,label}] of the print sides the product has (manifest when loaded, else fallback). */
-    getSidesFor(productId) {
-        const fromManifest = this.viewer?.getZoneList ? this.viewer.getZoneList(productId) : [];
-        if (fromManifest && fromManifest.length) return fromManifest;
-        return FALLBACK_SIDES[productId] || FALLBACK_SIDES._default;
-    }
-
-    /** Builds the Front | Back (Front | Rear for caps) switch above the artwork editor. */
-    renderSideSwitch() {
-        const wrap = document.getElementById('sideSwitch');
-        if (!wrap) return;
-        const sides = this.getSidesFor(this.currentProduct);
-        if (!sides.some(s => s.id === this.activeSide)) this.activeSide = sides[0]?.id || 'front';
-
-        wrap.innerHTML = '';
-        sides.forEach((s) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'side-switch-btn';
-            btn.dataset.side = s.id;
-            btn.addEventListener('click', () => this.setActiveSide(s.id));
-            const label = document.createElement('span');
-            label.textContent = s.label;
-            const dot = document.createElement('span');
-            dot.className = 'side-switch-dot';
-            dot.setAttribute('aria-hidden', 'true');
-            btn.append(label, dot);
-            wrap.appendChild(btn);
-        });
-        wrap.classList.toggle('single', sides.length < 2);
-        this.updateSideSwitchState();
-    }
-
-    /** Highlights the active side, marks sides that have artwork, updates the badge. */
-    updateSideSwitchState() {
-        const wrap = document.getElementById('sideSwitch');
-        const decorated = this.getDecoratedSides();
-        if (wrap) {
-            wrap.querySelectorAll('.side-switch-btn').forEach((btn) => {
-                const active = btn.dataset.side === this.activeSide;
-                btn.classList.toggle('active', active);
-                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-                btn.classList.toggle('has-art', decorated.includes(btn.dataset.side));
-            });
-        }
-        const badge = document.getElementById('artworkProductBadge');
-        if (badge) {
-            const side = this.getSidesFor(this.currentProduct).find(s => s.id === this.activeSide);
-            badge.innerText = this.currentProduct.toUpperCase() + (side ? ' · ' + side.label.toUpperCase() : '');
-        }
-    }
-
-    /** Selects the side the editor works on and turns the 3D garment to it. */
-    setActiveSide(sideId) {
-        const sides = this.getSidesFor(this.currentProduct).map(s => s.id);
-        if (!sides.includes(sideId)) return;
-
-        if (sideId !== this.activeSide) {
-            this.saveActiveSide();
-            this.activeSide = sideId;
-            const dm = this.viewer?.decalManager;
-            if (dm) dm.setActiveSide(sideId);   // flushes the old side's last edit first
-            if (this.fabricCanvas) this.loadSideIntoEditor(sideId);
-        }
-        this.updateSideSwitchState();
-        this.calculateTotal();
-
-        if (this.viewer) {
-            this.viewer.rotateToSide?.(sideId);
-        } else {
-            this.queue.push(() => this.viewer && this.viewer.rotateToSide?.(this.activeSide));
-        }
-    }
-
-    /** Saves the editor's objects as the active side's artwork. */
-    saveActiveSide() {
-        if (!this.fabricCanvas || this._sideLoading) return;
-        const json = this.fabricCanvas.toJSON(FABRIC_JSON_PROPS);
-        if (!this.artworkStore[this.currentProduct]) this.artworkStore[this.currentProduct] = {};
-        this.artworkStore[this.currentProduct][this.activeSide] = (json.objects && json.objects.length) ? json : null;
-    }
-
-    getStoredSide(productId, sideId) {
-        return this.artworkStore[productId]?.[sideId] || null;
-    }
-
-    /** Replaces the editor contents with the saved artwork of `sideId` (current product). */
-    loadSideIntoEditor(sideId) {
-        const fc = this.fabricCanvas;
-        if (!fc) return;
-        const token = ++this._loadToken;
-
-        fc.discardActiveObject();
-        const old = fc.getObjects().slice();
-        if (old.length) fc.remove(...old);
-        fc.renderAll();
-
-        const json = this.getStoredSide(this.currentProduct, sideId);
-        if (!json || !json.objects || !json.objects.length || typeof fabric === 'undefined') {
-            this._sideLoading = false;
-            this.onArtworkChanged();
-            return;
-        }
-
-        this._sideLoading = true;
-        fabric.util.enlivenObjects(json.objects, (objs) => {
-            if (token !== this._loadToken) return; // a newer switch took over
-            objs.forEach(o => fc.add(o));
-            fc.renderAll();
-            this._sideLoading = false;
-            this.onArtworkChanged();
-        });
-    }
-
-    /** Draws each NON-active side's saved artwork into its 3D texture (off-screen Fabric). */
-    renderInactiveSides() {
-        const dm = this.viewer?.decalManager;
-        if (!dm || typeof fabric === 'undefined' || !this.fabricCanvas) return;
-        const product = this.currentProduct;
-        const w = this.fabricCanvas.getWidth();
-        const h = this.fabricCanvas.getHeight();
-        const zoom = 2;
-
-        this.getSidesFor(product).forEach(({ id }) => {
-            if (id === this.activeSide) return;
-            const json = this.getStoredSide(product, id);
-            if (!json) { dm.setSideArtwork(id, null); return; }
-
-            const el = document.createElement('canvas');
-            const sc = new fabric.StaticCanvas(el, { enableRetinaScaling: false, renderOnAddRemove: false });
-            sc.setDimensions({ width: w * zoom, height: h * zoom });
-            sc.setZoom(zoom);
-            fabric.util.enlivenObjects(json.objects, (objs) => {
-                if (this.currentProduct === product && this.activeSide !== id) {
-                    objs.forEach(o => sc.add(o));
-                    sc.renderAll();
-                    dm.setSideArtwork(id, sc.getElement());
-                }
-                sc.dispose();
-            });
-        });
-    }
-
-    /** Sides of the current product that have at least one design object. */
-    getDecoratedSides() {
-        return this.getSidesFor(this.currentProduct)
-            .map(s => s.id)
-            .filter((id) => {
-                if (id === this.activeSide && this.fabricCanvas && !this._sideLoading) {
-                    return this.fabricCanvas.getObjects().length > 0;
-                }
-                const json = this.getStoredSide(this.currentProduct, id);
-                return !!(json && json.objects && json.objects.length);
-            });
-    }
-
-    /** Called when objects are added/removed: refresh price + side dots (batched). */
-    onArtworkChanged() {
-        if (this._artTimer) clearTimeout(this._artTimer);
-        this._artTimer = setTimeout(() => {
-            this._artTimer = null;
-            this.calculateTotal();
-            this.updateSideSwitchState();
-        }, 60);
-    }
-
-    updateArtworkGuideAspect(productId) {
-        const guide = document.getElementById('printAreaGuide');
-        if (!guide) return;
-
-        const aspects = {
-            tshirt: 'aspect-[4/5]',
-            polo: 'aspect-[4/5]',
-            hoodie: 'aspect-square',
-            varsity: 'aspect-[4/5]',
-            cap: 'aspect-[16/9]',
-            visor: 'aspect-[2/1]',
-            bag: 'aspect-[4/5]'
-        };
-
-        guide.className = guide.className.replace(/aspect-\[[^\]]+\]|aspect-square/g, '');
-        guide.classList.add(aspects[productId] || 'aspect-[4/5]');
+        this.renderLayers();
     }
 
     getProduct() {
         return this.currentProduct;
     }
+
+    /* ---------------------------- Layers (text / logos) ---------------------------- */
+
+    /** Runs fn once the 3D view (and its placement engine) is ready; starts 3D if needed. */
+    whenReady(fn) {
+        if (this.placement) { fn(); return; }
+        this.queue.push(fn);
+        if (typeof window.ensure3D === 'function') window.ensure3D();
+    }
+
+    /** Adds text from the #textInput box as a new layer in the middle of the view. */
+    addText() {
+        const input = document.getElementById('textInput');
+        const value = input ? input.value.trim() : '';
+        if (!value) { if (input) input.focus(); return; }
+        this.whenReady(() => {
+            const res = this.placement.addLayer({ kind: 'text', text: value, font: 'Inter', color: this.defaultTextColor() });
+            if (typeof res !== 'string' && input && input.value.trim() === value) input.value = '';
+            this.afterAdd(res);
+        });
+    }
+
+    /** Dark text on light garments, white text on dark garments. */
+    defaultTextColor() {
+        const h = this.currentColorHex.replace('#', '');
+        const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+        return (0.299 * r + 0.587 * g + 0.114 * b) > 140 ? '#111827' : '#ffffff';
+    }
+
+    /** Logo upload input (#uploadImage) -> new logo layer. */
+    bindLogoUpload() {
+        const input = document.getElementById('uploadImage');
+        if (!input) return;
+        const dropzone = document.getElementById('dropzone');
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (file) this.addLogoFile(file);
+        });
+        input.addEventListener('dragenter', () => dropzone && dropzone.classList.add('bg-brand-50', 'border-brand-300'));
+        input.addEventListener('dragleave', () => dropzone && dropzone.classList.remove('bg-brand-50', 'border-brand-300'));
+        input.addEventListener('drop', () => dropzone && dropzone.classList.remove('bg-brand-50', 'border-brand-300'));
+    }
+
+    addLogoFile(file) {
+        if (!/^image\/(png|jpe?g|svg\+xml|webp|gif)$/i.test(file.type)) {
+            alert('Please upload a valid image file (PNG, JPG, SVG).');
+            return;
+        }
+        if (file.size > MAX_LOGO_BYTES) {
+            alert('File size exceeds 5MB limit.');
+            return;
+        }
+        const used = (this.placement ? this.placement.logoCount() : 0) + this._pendingLogos;
+        if (used >= 6) {
+            alert('You can upload up to 6 logos per order.');
+            return;
+        }
+        this._pendingLogos++;
+        const reader = new FileReader();
+        reader.onerror = () => { this._pendingLogos--; alert('Could not read this file. Please try another image.'); };
+        reader.onload = () => {
+            const data = reader.result;
+            const img = new Image();
+            img.onload = () => {
+                this.whenReady(() => {
+                    this._pendingLogos--;
+                    const res = this.placement.addLayer({ kind: 'logo', image: img, data, name: file.name });
+                    this.afterAdd(res);
+                });
+            };
+            img.onerror = () => { this._pendingLogos--; alert('This image could not be opened. Please try a PNG or JPG file.'); };
+            img.src = data;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    /** After adding a layer: show a message on failure, else bring the 3D view into sight. */
+    afterAdd(res) {
+        if (typeof res === 'string') { alert(res); return; }
+        this.renderLayers();
+        const vp = document.getElementById('viewport3d');
+        if (vp && vp.getBoundingClientRect) {
+            const r = vp.getBoundingClientRect();
+            if (r.bottom < 80 || r.top > window.innerHeight - 120) vp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    /** Picks a layer from the list and turns the garment so the layer faces the camera. */
+    selectLayer(id) {
+        const pm = this.placement;
+        if (!pm) return;
+        pm.select(id);
+        const l = pm.getLayer(id);
+        if (l && l.anchor && this.viewer && this.viewer.rotateToDirection) this.viewer.rotateToDirection(l.anchor.n);
+    }
+
+    /** "Add text" button in the design panel: jump to the text box. */
+    focusTextInput() {
+        const input = document.getElementById('textInput');
+        if (!input) return;
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => input.focus({ preventScroll: true }), 350);
+    }
+
+    /** "Add logo" button in the design panel: open the file chooser. */
+    openLogoPicker() {
+        const input = document.getElementById('uploadImage');
+        if (input) input.click();
+    }
+
+    deselect() {
+        if (this.placement) this.placement.select(null);
+    }
+
+    /** Text colour / font of the selected text layer (#textColor, #fontFamily). */
+    updateTextOptions() {
+        const l = this.placement?.getSelected();
+        if (!l || l.kind !== 'text') return;
+        const colorEl = document.getElementById('textColor');
+        const fontEl = document.getElementById('fontFamily');
+        this.placement.updateLayer(l.id, { color: colorEl ? colorEl.value : undefined, font: fontEl ? fontEl.value : undefined });
+    }
+
+    /** Text of the selected text layer (up to 4 lines). */
+    updateLayerText(value) {
+        const l = this.placement?.getSelected();
+        if (l && l.kind === 'text' && value.trim()) this.placement.updateLayer(l.id, { text: value });
+    }
+
+    /** Customer's own spot name for the selected layer ('' = detected automatically). */
+    setLayerSpot(value) {
+        const l = this.placement?.getSelected();
+        if (l) this.placement.updateLayer(l.id, { spot: value || '' });
+    }
+
+    undo() {
+        if (this.placement && this.placement.undo()) this.renderLayers();
+    }
+
+    redo() {
+        if (this.placement && this.placement.redo()) this.renderLayers();
+    }
+
+    /* ---------------------------- Saved design (this browser) ---------------------------- */
+
+    saveSoon() {
+        if (this._saveTimer) clearTimeout(this._saveTimer);
+        this._saveTimer = setTimeout(() => { this._saveTimer = null; this.saveDesign(); }, 800);
+    }
+
+    /** Writes every product's layers to localStorage (without logo files if they do not fit). */
+    saveDesign() {
+        const pm = this.placement;
+        if (!pm) return;
+        let store;
+        try { store = window.localStorage; } catch (e) { return; }
+        if (!store) return;
+        const products = pm.exportAll();
+        if (!Object.keys(products).length) { try { store.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } return; }
+        const pack = (list) => JSON.stringify({ v: 1, model: this.viewer?.manifest?.version || '', saved: Date.now(), product: this.currentProduct, products: list });
+        try {
+            store.setItem(SAVE_KEY, pack(products));
+        } catch (e) {
+            // Storage full (large logo files): keep at least the text layers
+            const textOnly = {};
+            for (const pid in products) {
+                const t = products[pid].filter((r) => r.kind === 'text');
+                if (t.length) textOnly[pid] = t;
+            }
+            try { store.setItem(SAVE_KEY, pack(textOnly)); } catch (e2) { /* give up quietly */ }
+        }
+    }
+
+    /** Restores the design saved in this browser (same 3D models, not too old). */
+    restoreDesign() {
+        const pm = this.placement;
+        if (!pm) return;
+        let saved = null;
+        try { saved = JSON.parse(window.localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { saved = null; }
+        if (!saved || saved.v !== 1 || !saved.products || typeof saved.products !== 'object') return;
+        const fresh = Date.now() - (saved.saved || 0) < SAVE_DAYS * 86400000;
+        if (!fresh || saved.model !== (this.viewer?.manifest?.version || '')) { this.clearSavedDesign(); return; }
+        pm.importAll(saved.products).then((count) => {
+            if (!count) return;
+            const note = document.getElementById('restoreNote');
+            if (note) note.classList.remove('hidden');
+            this.renderLayers();
+        });
+    }
+
+    clearSavedDesign() {
+        try { window.localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+    }
+
+    /** "Start over": removes every text and logo on every product and the saved copy. */
+    startOver() {
+        if (typeof window !== 'undefined' && window.confirm && !confirm('Start a new design? All text and logos on every product will be removed.')) return;
+        if (this.placement) this.placement.clearAll();
+        this.clearSavedDesign();
+        const note = document.getElementById('restoreNote');
+        if (note) note.classList.add('hidden');
+        this.renderLayers();
+    }
+
+    setLayerSize(cm) {
+        const l = this.placement?.getSelected();
+        if (l) this.placement.updateLayer(l.id, { widthCm: parseFloat(cm) });
+    }
+
+    setLayerRotation(deg) {
+        const l = this.placement?.getSelected();
+        if (l) this.placement.updateLayer(l.id, { rotation: parseFloat(deg) });
+    }
+
+    duplicateSelected() {
+        const l = this.placement?.getSelected();
+        if (!l) return;
+        if (l.kind === 'logo' && this.placement.logoCount() >= 6) { alert('You can upload up to 6 logos per order.'); return; }
+        const res = this.placement.duplicate(l.id);
+        if (typeof res === 'string') alert(res);
+    }
+
+    deleteSelected() {
+        const l = this.placement?.getSelected();
+        if (l) this.placement.removeLayer(l.id);
+    }
+
+    /** Removes every text and logo from the current product (with confirmation). */
+    clearCanvas(skipConfirm = false) {
+        if (!this.placement || !this.placement.getLayers().length) return;
+        if (skipConfirm || typeof window === 'undefined' || !window.confirm ||
+            confirm('Remove all text and logos from this product?')) {
+            this.placement.clear();
+        }
+    }
+
+    /** Turns the 3D garment to a named view ('front', 'back', 'left', 'right'). */
+    showView(view) {
+        const go = () => this.viewer && this.viewer.rotateToSide && this.viewer.rotateToSide(view);
+        if (this.viewer) go(); else this.queue.push(go);
+    }
+
+    /** Placement engine event -> panel refresh (batched) + price. */
+    onLayersChanged(type) {
+        if (type !== 'select' && type !== 'product') this.saveSoon();
+        if (type === 'history') { this.updateHistoryButtons(); return; }
+        if (type === 'move' || type === 'change') {
+            this.updateHistoryButtons();
+            this.updateLayerRows();
+            this.syncEditor();
+            if (type === 'move') this.calculateTotal();
+            return;
+        }
+        if (this._layerTimer) return;
+        this._layerTimer = setTimeout(() => {
+            this._layerTimer = null;
+            this.renderLayers();
+        }, 0);
+    }
+
+    /** Builds the layer list and the editor for the selected layer. */
+    renderLayers() {
+        const list = document.getElementById('layerList');
+        const empty = document.getElementById('layerEmpty');
+        const layers = this.placement ? this.placement.getLayers() : [];
+        if (list) {
+            list.innerHTML = '';
+            layers.forEach((l, i) => {
+                const li = document.createElement('li');
+                li.className = 'layer-row';
+                li.dataset.id = l.id;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'layer-pick';
+                btn.addEventListener('click', () => this.selectLayer(l.id));
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid ' + (l.kind === 'text' ? 'fa-font' : 'fa-image') + ' layer-icon';
+                const main = document.createElement('span');
+                main.className = 'layer-main';
+                const title = document.createElement('span');
+                title.className = 'layer-title';
+                title.textContent = l.kind === 'text' ? `“${l.text.replace(/\n/g, ' / ')}”` : (l.name || `Logo ${i + 1}`);
+                const meta = document.createElement('span');
+                meta.className = 'layer-meta';
+                main.append(title, meta);
+                btn.append(icon, main);
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.className = 'layer-del';
+                del.setAttribute('aria-label', 'Remove');
+                del.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                del.addEventListener('click', () => this.placement && this.placement.removeLayer(l.id));
+                li.append(btn, del);
+                list.appendChild(li);
+            });
+        }
+        if (empty) empty.classList.toggle('hidden', layers.length > 0);
+        const clearBtn = document.getElementById('layerClearBtn');
+        if (clearBtn) clearBtn.disabled = layers.length === 0;
+        this.updateHistoryButtons();
+        this.updateLayerRows();
+        this.syncEditor();
+        this.calculateTotal();
+    }
+
+    updateHistoryButtons() {
+        const pm = this.placement;
+        const u = document.getElementById('undoBtn'), r = document.getElementById('redoBtn');
+        if (u) u.disabled = !(pm && pm.canUndo());
+        if (r) r.disabled = !(pm && pm.canRedo());
+    }
+
+    /** Spot name and size text on each row (cheap; runs while dragging). */
+    updateLayerRows() {
+        const pm = this.placement;
+        if (!pm) return;
+        const selected = pm.getSelected();
+        document.querySelectorAll('#layerList .layer-row').forEach((li) => {
+            const l = pm.getLayer(li.dataset.id);
+            if (!l) return;
+            li.classList.toggle('is-selected', !!selected && selected.id === l.id);
+            const meta = li.querySelector('.layer-meta');
+            if (meta && l.anchor) {
+                const s = pm.spotOf(l), size = pm.sizeCm(l);
+                meta.textContent = `${s.label} · ${size.w.toFixed(1)} × ${size.h.toFixed(1)} cm`;
+            }
+            const title = li.querySelector('.layer-title');
+            if (title && l.kind === 'text') title.textContent = `“${l.text.replace(/\n/g, ' / ')}”`;
+        });
+    }
+
+    /** Shows the selected layer's controls (size, rotation, text, font, colour). */
+    syncEditor() {
+        const editor = document.getElementById('layerEditor');
+        if (!editor) return;
+        const pm = this.placement, l = pm ? pm.getSelected() : null;
+        editor.classList.toggle('hidden', !l);
+        if (!l) return;
+        const size = pm.sizeCm(l), spot = pm.spotOf(l);
+        const set = (id, prop, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el[prop] = v; };
+        set('layerEditorTitle', 'textContent', l.kind === 'text' ? 'Selected text' : 'Selected logo');
+        set('layerEditorSpot', 'textContent', spot.label);
+        const sizeEl = document.getElementById('layerSize');
+        if (sizeEl) { sizeEl.min = 1.5; sizeEl.max = pm.maxWidthCm(); }
+        set('layerSize', 'value', size.w.toFixed(1));
+        set('layerSizeVal', 'textContent', `${size.w.toFixed(1)} × ${size.h.toFixed(1)} cm`);
+        set('layerRotate', 'value', String(Math.round(l.rotation)));
+        set('layerRotateVal', 'textContent', `${Math.round(l.rotation)}°`);
+        const spotSel = document.getElementById('layerSpot');
+        if (spotSel) {
+            const opts = pm.spotOptions();
+            const key = pm.productId + '|' + opts.join('|');
+            if (spotSel.dataset.key !== key) {
+                spotSel.dataset.key = key;
+                spotSel.innerHTML = '';
+                const auto = document.createElement('option');
+                auto.value = '';
+                spotSel.appendChild(auto);
+                for (const o of opts) { const e = document.createElement('option'); e.value = o; e.textContent = o; spotSel.appendChild(e); }
+            }
+            const first = spotSel.options ? spotSel.options[0] : spotSel.children[0];
+            if (first) first.textContent = `Detected: ${pm.spotAt(l.anchor.p, l.anchor.n).label}`;
+            if (document.activeElement !== spotSel) spotSel.value = l.spot || '';
+        }
+        const textRow = document.getElementById('layerTextRow');
+        if (textRow) textRow.classList.toggle('hidden', l.kind !== 'text');
+        if (l.kind === 'text') {
+            set('layerTextInput', 'value', l.text);
+            set('textColor', 'value', l.color);
+            set('fontFamily', 'value', l.font);
+        }
+    }
+
+    /** Price areas with at least one layer (front, back, sleeve ...). */
+    getDecoratedAreas() {
+        return this.placement ? this.placement.decoratedAreas() : [];
+    }
+
+    /** Old interface (api-3d.js): decorated print sides front / back / rear. */
+    getDecoratedSides() {
+        const pm = this.placement;
+        if (!pm) return [];
+        const order = ['front', 'back', 'rear'];
+        const set = new Set(pm.getLayers().filter((l) => l.anchor).map((l) => pm.legacySide(l)));
+        return order.filter((s) => set.has(s));
+    }
+
+    /** Old interface: nothing to save any more (layers live in the placement engine). */
+    saveActiveSide() {}
+
+    /** Every layer with spot name, size in cm, rotation and text / file name (for the order). */
+    getPlacements() {
+        return this.placement ? this.placement.describe() : [];
+    }
+
+    updateArtworkGuideAspect() {}
 
     /**
      * Color Selection (called from preset swatches)
@@ -560,81 +750,6 @@ class OrderState {
         return this.designMethod;
     }
 
-    // 2D Fabric.js Text and Logo methods
-    addText() {
-        const input = document.getElementById('textInput');
-        if (!input || !input.value) return;
-
-        // If fabric is not loaded yet (e.g. user clicks add text early), trigger 3D/Fabric load
-        if (typeof window.triggerFabricLoad === 'function' && !this.fabricCanvas) {
-            window.triggerFabricLoad(() => this.addText());
-            return;
-        }
-
-        if (this.fabricCanvas && typeof fabric !== 'undefined') {
-            const text = new fabric.IText(input.value, {
-                left: this.fabricCanvas.width / 2,
-                top: this.fabricCanvas.height / 2,
-                originX: 'center',
-                originY: 'center',
-                fontFamily: 'Inter',
-                fill: '#111827',
-                fontSize: 28,
-                fontWeight: '600',
-                cornerColor: '#22c55e',
-                cornerStrokeColor: '#16a34a',
-                borderColor: '#22c55e',
-                transparentCorners: false,
-                customType: 'design'
-            });
-            this.fabricCanvas.add(text);
-            this.fabricCanvas.setActiveObject(text);
-            this.fabricCanvas.renderAll();
-            input.value = '';
-        }
-    }
-
-    updateTextOptions() {
-        if (!this.fabricCanvas) return;
-        const obj = this.fabricCanvas.getActiveObject();
-        if (obj && (obj.type === 'i-text' || obj.type === 'text')) {
-            const colorEl = document.getElementById('textColor');
-            const fontEl = document.getElementById('fontFamily');
-            if (colorEl) obj.set('fill', colorEl.value);
-            if (fontEl) obj.set('fontFamily', fontEl.value);
-            this.fabricCanvas.renderAll();
-        }
-    }
-
-    deleteSelected() {
-        if (!this.fabricCanvas) return;
-        const active = this.fabricCanvas.getActiveObjects();
-        if (active && active.length) {
-            this.fabricCanvas.discardActiveObject();
-            active.forEach(obj => this.fabricCanvas.remove(obj));
-            this.fabricCanvas.renderAll();
-        }
-    }
-
-    /** Clears the SELECTED side only. Customers always get the confirmation. */
-    clearCanvas(skipConfirm = false) {
-        const side = this.getSidesFor(this.currentProduct).find(s => s.id === this.activeSide);
-        const sideName = side ? side.label.toLowerCase() : 'this';
-        if (skipConfirm || typeof window === 'undefined' || !window.confirm ||
-            confirm(`Are you sure you want to clear all design elements on the ${sideName} side?`)) {
-            if (this.fabricCanvas) {
-                this.fabricCanvas.discardActiveObject();
-                const objs = this.fabricCanvas.getObjects().slice();
-                if (objs.length) this.fabricCanvas.remove(...objs);
-                this.fabricCanvas.renderAll();
-            }
-            if (this.artworkStore[this.currentProduct]) {
-                this.artworkStore[this.currentProduct][this.activeSide] = null;
-            }
-            this.onArtworkChanged();
-        }
-    }
-
     downloadDesign() {
         const snap = this.getDesignData();
         if (!snap) return;
@@ -645,44 +760,40 @@ class OrderState {
     }
 
     /**
-     * ONE JPEG for the order: front and (if decorated) back side by side on the light
-     * grey studio background, labelled, kept under ~1 MB.
+     * ONE JPEG for the order: front, back, left and right views in a 2 x 2 grid on the
+     * light grey studio background, labelled, kept under ~1.2 MB. No selection frames.
      */
     getDesignData() {
         if (this.viewer && this.viewer.firstFrameRendered && this.viewer.getSideSnapshots) {
             try {
-                this.viewer.decalManager?.flushActive();
-                const sides = this.getSidesFor(this.currentProduct);
-                const decorated = this.getDecoratedSides();
-                const first = sides[0] || { id: 'front', label: 'Front' };
-                const show = [first, ...sides.slice(1).filter(s => decorated.includes(s.id))];
-
-                const PW = 800, PH = 900;
-                const shots = this.viewer.getSideSnapshots(show.map(s => s.id), PW, PH);
+                const PW = 600, PH = 700;
+                const ids = ORDER_VIEWS.map(v => v.id);
+                const shoot = () => this.viewer.getSideSnapshots(ids, PW, PH);
+                const shots = this.placement ? this.placement.withoutSelection(shoot) : shoot();
                 const out = document.createElement('canvas');
-                out.width = PW * show.length;
-                out.height = PH;
+                out.width = PW * 2;
+                out.height = PH * 2;
                 const ctx = out.getContext('2d');
                 ctx.fillStyle = '#f3f4f6';
                 ctx.fillRect(0, 0, out.width, out.height);
-                show.forEach((s, i) => {
-                    if (shots[s.id]) ctx.drawImage(shots[s.id], i * PW, 0);
+                ORDER_VIEWS.forEach((v, i) => {
+                    const x = (i % 2) * PW, y = Math.floor(i / 2) * PH;
+                    if (shots[v.id]) ctx.drawImage(shots[v.id], x, y);
                     ctx.fillStyle = '#6b7280';
-                    ctx.font = '600 26px Inter, Arial, sans-serif';
-                    ctx.fillText(s.label.toUpperCase(), i * PW + 28, 48);
-                    if (i > 0) {
-                        ctx.fillStyle = '#e5e7eb';
-                        ctx.fillRect(i * PW - 1, 40, 2, PH - 80);
-                    }
+                    ctx.font = '600 24px Inter, Arial, sans-serif';
+                    ctx.fillText(v.label.toUpperCase(), x + 24, y + 42);
                 });
-                return this.encodeJpegUnder(out, 1000 * 1000);
+                ctx.fillStyle = '#e5e7eb';
+                ctx.fillRect(PW - 1, 30, 2, out.height - 60);
+                ctx.fillRect(30, PH - 1, out.width - 60, 2);
+                return this.encodeJpegUnder(out, 1200 * 1000);
             } catch (e) {
-                console.warn('[Welzee OrderState] Side snapshot failed, using single view', e);
+                console.warn('[Welzee OrderState] View snapshots failed, using single view', e);
                 return this.viewer.getDesignSnapshot({ quality: 0.85 });
             }
         }
 
-        // Fallback: composite poster image with fabric canvas
+        // Fallback (3D not available): the product photo
         const canvas = document.createElement('canvas');
         canvas.width = 1200;
         canvas.height = 960;
@@ -697,14 +808,6 @@ class OrderState {
             const w = h * aspect;
             ctx.drawImage(posterEl, (1200 - w) / 2, (960 - h) / 2, w, h);
         }
-
-        if (this.fabricCanvas) {
-            const fabEl = this.fabricCanvas.getElement();
-            if (fabEl) {
-                ctx.drawImage(fabEl, 450, 320, 300, 300);
-            }
-        }
-
         return this.encodeJpegUnder(canvas, 1000 * 1000);
     }
 
@@ -720,25 +823,20 @@ class OrderState {
     }
 
     /**
-     * Original logo files of the current product, all sides: [{ side, name, data }].
-     * (Same shape as before plus `side`, so older callers keep working.)
+     * Original logo files of the current product: [{ side, name, data, placement }].
+     * side = front / back / rear (accepted by the current order endpoint);
+     * placement = layer number in getPlacements().
      */
     getExtractedLogos() {
-        const logos = [];
-        const push = (side, obj) => {
-            if (obj && obj.customType === 'design_logo' && obj.originalLogoData) {
-                logos.push({ side, name: obj.originalFileName || 'logo.png', data: obj.originalLogoData });
-            }
-        };
-        this.getSidesFor(this.currentProduct).forEach(({ id }) => {
-            if (id === this.activeSide && this.fabricCanvas && !this._sideLoading) {
-                this.fabricCanvas.getObjects().forEach(obj => push(id, obj));
-            } else {
-                const json = this.getStoredSide(this.currentProduct, id);
-                (json?.objects || []).forEach(obj => push(id, obj));
+        const pm = this.placement;
+        if (!pm) return [];
+        const out = [];
+        pm.getLayers().forEach((l, i) => {
+            if (l.kind === 'logo' && l.data && l.anchor) {
+                out.push({ side: pm.legacySide(l), name: l.name || 'logo.png', data: l.data, placement: i + 1 });
             }
         });
-        return logos;
+        return out;
     }
 
     getQuantities() {
@@ -759,27 +857,14 @@ class OrderState {
      */
     attachViewer(viewer) {
         this.viewer = viewer;
-        if (viewer.decalManager) viewer.decalManager.setActiveSide(this.activeSide);
-        this.renderSideSwitch(); // sides now come from the manifest
+        if (viewer.placement) viewer.placement.on((type) => this.onLayersChanged(type));
         // Replay any early actions
+        this.restoreDesign();
         while (this.queue.length > 0) {
             const action = this.queue.shift();
             try { action(); } catch (e) { console.error('Error replaying 3D action', e); }
         }
-    }
-
-    /**
-     * Attaches the Fabric.js canvas instance.
-     */
-    attachFabricCanvas(fabricCanvas) {
-        this.fabricCanvas = fabricCanvas;
-        const changed = () => { if (!this._sideLoading) this.onArtworkChanged(); };
-        fabricCanvas.on('object:added', changed);
-        fabricCanvas.on('object:removed', changed);
-        if (this.viewer?.decalManager) this.viewer.decalManager.setActiveSide(this.activeSide);
-        // Restore anything saved before the editor existed (normally nothing)
-        if (this.getStoredSide(this.currentProduct, this.activeSide)) this.loadSideIntoEditor(this.activeSide);
-        this.renderInactiveSides();
+        this.renderLayers();
     }
 }
 
@@ -795,6 +880,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (canvasManager.currentColorHex !== '#ffffff') {
         canvasManager.setProductColor(canvasManager.currentColorHex);
+    }
+
+    // Enter in the text box adds the text
+    const textInput = document.getElementById('textInput');
+    if (textInput) {
+        textInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); canvasManager.addText(); }
+        });
     }
 
     // Startup self-check: verify all inline canvasManager handler calls exist

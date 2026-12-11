@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createProceduralProduct, getContactShadowTexture } from './procedural.js';
-import { DecalManager } from './decals.js?v=1.3.0';
+import { PlacementManager } from './placement.js?v=1.1.0';
 
 const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -35,6 +35,14 @@ function ensureNormals(root) {
 }
 
 export class ApparelViewer {
+    /** Named camera views (model front = +Z, wearer's left = +X). */
+    static VIEWS = {
+        front: { dir: [0, 0, 1], label: 'Front' },
+        back: { dir: [0, 0, -1], label: 'Back' },
+        left: { dir: [1, 0, 0], label: 'Left side' },
+        right: { dir: [-1, 0, 0], label: 'Right side' }
+    };
+
     constructor(containerId, manifestPath = 'assets/js/3d/models.manifest.json') {
         this.container = document.getElementById(containerId);
         if (!this.container) throw new Error(`Container #${containerId} not found`);
@@ -52,7 +60,7 @@ export class ApparelViewer {
         this.currentModelGroup = null;
         this.garmentMesh = null;
         this.contactShadow = null;
-        this.decalManager = new DecalManager(this);
+        this.placement = new PlacementManager(this);   // free text / logo layers on the garment
 
         this.isRendering = false;
         this.renderRequested = false;
@@ -171,6 +179,9 @@ export class ApparelViewer {
         this.controls.addEventListener('change', () => {
             this.requestRender();
         });
+
+        // Drag / tap layers on the garment (runs before OrbitControls)
+        this.placement.attachInput(this.container, canvasEl, this.controls);
 
         // ResizeObserver
         this.resizeObserver = new ResizeObserver(() => this.onResize());
@@ -342,19 +353,14 @@ export class ApparelViewer {
         // Apply selected color
         this.setProductColor(this.currentColorHex);
 
-        // Remove old decals first so they never affect the bounding box used for zone defaults
-        if (this.decalManager) this.decalManager.removeDecals();
-
         // Frame this product every time (cached models too: sizes differ a lot, cap vs jacket)
         this.frameCamera(modelGroup, prodConf);
 
         // Determine print zones (manifest, with bounding-box defaults for missing fields)
         this.currentZones = this.resolvePrintZones(modelGroup, prodConf);
 
-        // Project one artwork decal per zone onto the garment
-        if (this.decalManager && modelGroup) {
-            this.decalManager.applyDecals(modelGroup, this.currentZones);
-        }
+        // This product's text / logo layers (front zone = default spot for new layers)
+        this.placement.setModel(modelGroup, productId);
 
         this.requestRender();
     }
@@ -370,14 +376,21 @@ export class ApparelViewer {
     }
 
     /**
-     * Smoothly orbits the camera to face a zone (e.g. 'back'). Manual rotation
-     * afterwards is free; it never changes the selected side.
+     * Smoothly orbits the camera to a named view ('front', 'back', 'left', 'right'; left =
+     * wearer's left) or to a print zone id. Manual rotation afterwards is free.
      */
     rotateToSide(sideId) {
-        const zone = (this.currentZones || []).find(z => z.id === sideId);
-        if (!zone || !this.camera || !this.controls) return;
+        const named = ApparelViewer.VIEWS[sideId];
+        const zone = named ? null : (this.currentZones || []).find(z => z.id === sideId);
+        if ((!named && !zone) || !this.camera || !this.controls) return;
 
-        const dir = new THREE.Vector3(...zone.normal);
+        this.rotateToDirection(named ? named.dir : zone.normal);
+    }
+
+    /** Smoothly orbits the camera (around the vertical axis) to look at a direction [x, y, z]. */
+    rotateToDirection(d) {
+        if (!d || !this.camera || !this.controls) return;
+        const dir = Array.isArray(d) ? new THREE.Vector3(...d) : new THREE.Vector3(d.x, d.y, d.z);
         dir.y = 0;
         if (dir.lengthSq() < 1e-6) return;
         dir.normalize();
@@ -408,8 +421,8 @@ export class ApparelViewer {
     }
 
     /**
-     * Renders one image per requested side (camera facing each zone) on the light grey
-     * studio background. Returns { sideId: HTMLCanvasElement }.
+     * Renders one image per requested view ('front', 'back', 'left', 'right' or a zone id)
+     * on the light grey studio background. Returns { viewId: HTMLCanvasElement }.
      */
     getSideSnapshots(sideIds, width = 800, height = 900) {
         const out = {};
@@ -430,8 +443,9 @@ export class ApparelViewer {
 
         try {
             for (const id of sideIds) {
-                const zone = (this.currentZones || []).find(z => z.id === id);
-                const dir = zone ? new THREE.Vector3(...zone.normal) : new THREE.Vector3(0, 0, 1);
+                const named = ApparelViewer.VIEWS[id];
+                const zone = named ? null : (this.currentZones || []).find(z => z.id === id);
+                const dir = named ? new THREE.Vector3(...named.dir) : zone ? new THREE.Vector3(...zone.normal) : new THREE.Vector3(0, 0, 1);
                 dir.y = 0;
                 if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
                 dir.normalize();
@@ -762,9 +776,7 @@ export class ApparelViewer {
 
     setDesignMethod(method) {
         this.designMethod = method;
-        if (this.decalManager) {
-            this.decalManager.setDesignMethod(method);
-        }
+        this.placement.setDesignMethod(method);
         this.requestRender();
     }
 
