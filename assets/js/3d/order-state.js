@@ -338,6 +338,7 @@ class OrderState {
         const value = input ? input.value.trim() : '';
         if (!value) { if (input) input.focus(); return; }
         this.whenReady(() => {
+            if (this.viewer && this.viewer.faceFrontIfSpinning) this.viewer.faceFrontIfSpinning();
             const res = this.placement.addLayer({ kind: 'text', text: value, font: 'Inter', color: this.defaultTextColor() });
             if (typeof res !== 'string' && input && input.value.trim() === value) input.value = '';
             this.afterAdd(res);
@@ -389,6 +390,7 @@ class OrderState {
             img.onload = () => {
                 this.whenReady(() => {
                     this._pendingLogos--;
+                    if (this.viewer && this.viewer.faceFrontIfSpinning) this.viewer.faceFrontIfSpinning();
                     const res = this.placement.addLayer({ kind: 'logo', image: img, data, name: file.name });
                     this.afterAdd(res);
                 });

@@ -162,6 +162,16 @@
     .studio-left.design-panel, .studio-right-body { padding: 1rem; }
     .studio-order { padding: .75rem 1rem .9rem; }
 }
+/* Tablets and small laptops: all colours fit on one line in the narrow sidebar */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+    .studio-right #colorOptions { gap: 7px; }
+    .studio-right #colorOptions .color-btn { width: 26px; height: 26px; }
+}
+/* Small laptops: keep the narrow side columns tidy */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+    #artworkProductBadge { display: none; }
+    .studio-left .dp-method { padding: 7px 4px; }
+}
 @media (min-width: 1280px) {
     .studio { grid-template-columns: 290px minmax(0, 1fr) 320px; gap: 16px; }
     .studio-left.design-panel, .studio-right-body { padding: 1.15rem; }
@@ -278,7 +288,7 @@
 }
 .design-panel-head {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -411,3 +421,4 @@
     transition: background-color .15s, border-color .15s;
 }
 .dp-method:hover { background: #f9fafb; }
+@media (max-width: 380px) { #artworkProductBadge { display: none; } }

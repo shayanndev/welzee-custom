@@ -412,6 +412,25 @@ export class ApparelViewer {
     }
 
     /** Smoothly orbits the camera (around the vertical axis) to look at a direction [x, y, z]. */
+    /**
+     * While the garment is still spinning on its own (the visitor has not turned it yet),
+     * stop and face the front at once, so a new text or logo lands on the front, not on
+     * whichever side the spin happened to show. Does nothing once the visitor has turned it.
+     */
+    faceFrontIfSpinning() {
+        if (!this.autoRotateActive || !this.camera || !this.controls) return;
+        this.toggleAutoRotate(false);
+        if (this._sideAnim) { cancelAnimationFrame(this._sideAnim); this._sideAnim = null; }
+        const target = this.controls.target;
+        const sph = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(target));
+        sph.theta = 0;
+        this.camera.position.copy(target).add(new THREE.Vector3().setFromSpherical(sph));
+        this.camera.lookAt(target);
+        this.controls.update();
+        this.camera.updateMatrixWorld();
+        this.render();
+    }
+
     rotateToDirection(d) {
         if (!d || !this.camera || !this.controls) return;
         const dir = Array.isArray(d) ? new THREE.Vector3(...d) : new THREE.Vector3(d.x, d.y, d.z);

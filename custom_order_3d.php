@@ -12,7 +12,7 @@ $pageDescription = 'Experience Welzee\'s interactive 3D apparel studio. Rotate g
 
 $extraHead = '
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.5.0">
+    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.5.2">
     <!-- Native ES Module Import Map for Self-Hosted Three.js r162 (Minified) -->
     <script type="importmap">
     {
@@ -452,7 +452,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Scripts -->
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.2.0"></script>
+<script src="assets/js/3d/order-state.js?v=2.2.1"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
 <script src="assets/js/3d/api-3d.js?v=1.2.0"></script>
 
@@ -534,7 +534,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.2.0');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.2.1');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {
