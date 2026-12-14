@@ -471,46 +471,63 @@ export class ApparelViewer {
         const out = {};
         if (!this.renderer || !this.scene || !this.camera || !this.controls) return out;
 
-        const off = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
-        off.setSize(width, height);
-        off.toneMapping = this.renderer.toneMapping;
-        off.toneMappingExposure = this.renderer.toneMappingExposure;
-        off.outputColorSpace = THREE.SRGBColorSpace;
-
-        const prevBg = this.scene.background;
-        this.scene.background = new THREE.Color('#f3f4f6');
-
         const prodConf = this.manifest?.products?.[this.currentProductId];
         const target = this.controls.target.clone();
-        const dist = prodConf?.cameraDistance || this.camera.position.distanceTo(target);
+        // Same framing on every screen (a narrow phone view moves the live camera further back)
+        const dist = prodConf?.cameraDistance || this._frame?.base || this.camera.position.distanceTo(target);
 
+        const cams = [];
+        for (const id of sideIds) {
+            const named = ApparelViewer.VIEWS[id];
+            const zone = named ? null : (this.currentZones || []).find(z => z.id === id);
+            const dir = named ? new THREE.Vector3(...named.dir) : zone ? new THREE.Vector3(...zone.normal) : new THREE.Vector3(0, 0, 1);
+            dir.y = 0;
+            if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+            dir.normalize();
+
+            const cam = this.camera.clone();
+            cam.aspect = width / height;
+            cam.position.copy(target).addScaledVector(dir, dist);
+            cam.position.y += 0.05;
+            cam.lookAt(target);
+            cam.updateProjectionMatrix();
+            cams.push([id, cam]);
+        }
+        const shots = this._renderShots(width, height, cams.map(c => c[1]));
+        cams.forEach(([id], i) => { if (shots[i]) out[id] = shots[i]; });
+        return out;
+    }
+
+    /**
+     * Renders each camera into its own 2D canvas (width x height) with the MAIN renderer.
+     * Phones allow very few WebGL contexts and little GPU memory: opening a second hidden
+     * renderer for the order picture froze phones and the order was never sent. Here the
+     * visible canvas is resized, drawn and copied, then put back, all in one task, so the
+     * screen never shows it (the browser only paints after this code has finished).
+     */
+    _renderShots(width, height, cams) {
+        const r = this.renderer;
+        const prevSize = r.getSize(new THREE.Vector2());
+        const prevRatio = r.getPixelRatio();
+        const prevBg = this.scene.background;
+        const out = [];
         try {
-            for (const id of sideIds) {
-                const named = ApparelViewer.VIEWS[id];
-                const zone = named ? null : (this.currentZones || []).find(z => z.id === id);
-                const dir = named ? new THREE.Vector3(...named.dir) : zone ? new THREE.Vector3(...zone.normal) : new THREE.Vector3(0, 0, 1);
-                dir.y = 0;
-                if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
-                dir.normalize();
-
-                const cam = this.camera.clone();
-                cam.aspect = width / height;
-                cam.position.copy(target).addScaledVector(dir, dist);
-                cam.position.y += 0.05;
-                cam.lookAt(target);
-                cam.updateProjectionMatrix();
-
-                off.render(this.scene, cam);
+            this.scene.background = new THREE.Color('#f3f4f6');
+            r.setPixelRatio(1);
+            r.setSize(width, height, false);          // false = keep the on-page CSS size
+            for (const cam of cams) {
+                r.render(this.scene, cam);
                 const c = document.createElement('canvas');
                 c.width = width;
                 c.height = height;
-                c.getContext('2d').drawImage(off.domElement, 0, 0);
-                out[id] = c;
+                c.getContext('2d').drawImage(r.domElement, 0, 0, width, height);
+                out.push(c);
             }
         } finally {
             this.scene.background = prevBg;
-            off.dispose();
-            if (off.forceContextLoss) off.forceContextLoss();
+            r.setPixelRatio(prevRatio);
+            r.setSize(prevSize.x, prevSize.y, false);
+            this.render();
         }
         return out;
     }
@@ -829,19 +846,6 @@ export class ApparelViewer {
         const snapWidth = options.width || 1200;
         const snapHeight = options.height || 960;
 
-        const offRenderer = new THREE.WebGLRenderer({
-            antialias: true,
-            preserveDrawingBuffer: true,
-            alpha: false
-        });
-        offRenderer.setSize(snapWidth, snapHeight);
-        offRenderer.toneMapping = this.renderer.toneMapping;
-        offRenderer.toneMappingExposure = this.renderer.toneMappingExposure;
-        offRenderer.outputColorSpace = THREE.SRGBColorSpace;
-
-        const prevBg = this.scene.background;
-        this.scene.background = new THREE.Color('#f3f4f6');
-
         const snapCamera = this.camera.clone();
         snapCamera.aspect = snapWidth / snapHeight;
 
@@ -855,15 +859,9 @@ export class ApparelViewer {
         }
         snapCamera.updateProjectionMatrix();
 
-        offRenderer.render(this.scene, snapCamera);
-
+        const [shot] = this._renderShots(snapWidth, snapHeight, [snapCamera]);
         const format = options.format || 'image/jpeg';
         const quality = options.quality !== undefined ? options.quality : 0.90;
-        const dataUrl = offRenderer.domElement.toDataURL(format, quality);
-
-        this.scene.background = prevBg;
-        offRenderer.dispose();
-
-        return dataUrl;
+        return shot ? shot.toDataURL(format, quality) : '';
     }
 }

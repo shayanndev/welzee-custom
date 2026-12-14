@@ -8,6 +8,8 @@
 // Must match MAX_REQUEST_BYTES in api/submit_order_3d.php
 const API3D_MAX_REQUEST_BYTES = 30 * 1024 * 1024;
 const API3D_MAX_LOGOS = 6;
+// Give up waiting for the server after this long (slow mobile networks) instead of spinning forever
+const API3D_TIMEOUT_MS = 120 * 1000;
 
 class ApiManager {
     constructor() {
@@ -36,7 +38,12 @@ class ApiManager {
     async processFinalSubmit() {
         const finalBtn = document.getElementById('finalSubmitBtn');
         finalBtn.disabled = true;
-        finalBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing...';
+        // Shows which step is running, so a stuck step is easy to report
+        const step = (text) => { finalBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + text; };
+        // Lets the browser paint the new label before the next heavy step
+        const paint = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+        let stage = 'prepare';
+        step('Preparing...');
 
         try {
             // Retrieve all data
@@ -62,6 +69,9 @@ class ApiManager {
             }
 
             // Get Image Data (Heavy Process): one JPEG with front, back, left and right views
+            stage = 'preview';
+            step('Preparing preview...');
+            await paint();
             const designImage = canvasManager.getDesignData();
 
             // Get Form Data
@@ -95,15 +105,27 @@ class ApiManager {
             }
 
             // Send via Fetch API to save in database first
-            const response = await fetch('api/submit_order_3d.php', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-Token': window.CSRF_TOKEN || ''
-                },
-                body: body
-            });
+            stage = 'send';
+            step('Sending...');
+            await paint();
+            const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), API3D_TIMEOUT_MS) : null;
+            let response;
+            try {
+                response = await fetch('api/submit_order_3d.php', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': window.CSRF_TOKEN || ''
+                    },
+                    body: body,
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+            } finally {
+                if (timer) clearTimeout(timer);
+            }
+            stage = 'reply';
 
             let result = null;
             try {
@@ -139,8 +161,14 @@ class ApiManager {
             }
 
         } catch (error) {
-            console.error('Submission Error:', error);
-            alert('A network error occurred while submitting your order. Please try again.');
+            console.error('Submission Error (' + stage + '):', error);
+            if (error && error.name === 'AbortError') {
+                alert('Sending is taking too long. Please check your internet connection and try again. Your design is kept on this page.');
+            } else if (stage === 'preview' || stage === 'prepare') {
+                alert('We could not prepare the preview picture on this device (' + ((error && error.message) || 'unknown error') + '). Please try again, or send the order from a computer.');
+            } else {
+                alert('A network error occurred while submitting your order. Please try again. (' + ((error && error.message) || 'unknown error') + ')');
+            }
         } finally {
             finalBtn.disabled = false;
             finalBtn.innerHTML = '<span>Confirm Request</span><i class="fa-solid fa-arrow-right"></i>';
