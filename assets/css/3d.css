@@ -60,14 +60,81 @@
 }
 
 @media (max-width: 640px) {
-    .customizer-3d-header {
-        padding-top: 1rem;
-        margin-bottom: 1.5rem;
-    }
     .customizer-3d-header h1 {
-        font-size: 1.75rem;
-        line-height: 2.25rem;
+        font-size: 1.4rem;
+        line-height: 1.9rem;
     }
+}
+
+/* ---------- 3-column studio ----------
+ * Phones / tablets: one column (model, then design, then order).
+ * Laptops and up: left = your design, centre = model, right = product and order.
+ * The studio fills the screen under the site header; each side column scrolls
+ * on its own, so the model never leaves the screen. */
+.studio-titlebar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 12px;
+}
+.studio {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.studio-center { order: -1; }
+.studio-col {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+.studio-right { display: flex; flex-direction: column; }
+.studio-right-body { padding: 1.1rem 1.1rem .5rem; }
+.studio-step { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid #f3f4f6; }
+.studio-step:last-child { border-bottom: 0; margin-bottom: 0; }
+.studio-step-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 10px;
+}
+.studio-order {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: .85rem 1.1rem 1rem;
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    border-radius: 0 0 1rem 1rem;
+    box-shadow: 0 -6px 12px -8px rgba(0, 0, 0, .12);
+}
+/* Compact size rows inside the narrow column */
+#quantityContainer > div { padding: 6px 10px; }
+
+@media (min-width: 1024px) {
+    .studio {
+        display: grid;
+        grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(290px, 330px);
+        gap: 14px;
+        /* screen height minus the top bar, sticky site header and title bar */
+        height: max(520px, calc(100vh - 190px));
+        height: max(520px, calc(100dvh - 190px));
+    }
+    .studio-center { order: 0; min-width: 0; min-height: 0; }
+    .studio-center .viewport-3d-wrapper { height: 100%; min-height: 0; }
+    .studio-col { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+    .studio-right { overflow: hidden; }
+    .studio-right-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+}
+@media (min-width: 1440px) {
+    .studio { grid-template-columns: 330px minmax(0, 1fr) 360px; gap: 18px; }
 }
 
 /* Quick view buttons inside the 3D viewport */
@@ -105,7 +172,6 @@
     border-radius: 1rem;
     padding: 1.25rem;
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    margin-top: 1.25rem;
     width: 100%;
 }
 .design-panel-head {
@@ -209,3 +275,37 @@
 }
 .dp-restore.hidden { display: none; }
 .dp-restore i { color: #16a34a; }
+
+/* Left column: add text / add logo / decoration method */
+.dp-section { margin-bottom: 12px; }
+.dp-section-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 6px; }
+.dp-section-title i { color: #16a34a; font-size: 11px; }
+.dp-add-btn { flex: none; background: #1f2937; color: #fff; padding: 0 14px; border-radius: .5rem; font-size: 13px; font-weight: 600; }
+.dp-add-btn:hover { background: #111827; }
+.dp-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 2px dashed #d1d5db;
+    border-radius: .65rem;
+    font-size: 12px;
+    line-height: 1.35;
+    transition: background-color .15s, border-color .15s;
+    cursor: pointer;
+}
+.dp-dropzone:hover { background: #f9fafb; border-color: #9ca3af; }
+.dp-method {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 6px;
+    text-align: center;
+    border: 2px solid #e5e7eb;
+    border-radius: .65rem;
+    transition: background-color .15s, border-color .15s;
+}
+.dp-method:hover { background: #f9fafb; }

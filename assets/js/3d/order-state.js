@@ -339,7 +339,7 @@ class OrderState {
     focusTextInput() {
         const input = document.getElementById('textInput');
         if (!input) return;
-        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         setTimeout(() => input.focus({ preventScroll: true }), 350);
     }
 
