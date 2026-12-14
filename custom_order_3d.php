@@ -12,7 +12,7 @@ $pageDescription = 'Experience Welzee\'s interactive 3D apparel studio. Rotate g
 
 $extraHead = '
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.4.0">
+    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.5.0">
     <!-- Native ES Module Import Map for Self-Hosted Three.js r162 (Minified) -->
     <script type="importmap">
     {
@@ -234,8 +234,27 @@ include __DIR__ . '/includes/header.php';
                     <button type="button" onclick="canvasManager.showView('right')">Right</button>
                 </div>
 
+                <!-- Phones: floating bar with the chosen product and colour; tap to change -->
+                <div class="vp-rail" id="vpRail" aria-label="Product and colour">
+                    <button type="button" class="vp-rail-btn" data-pop="product" aria-expanded="false" aria-controls="vpPop" title="Change product">
+                        <i id="railProductIcon" class="fa-solid fa-shirt"></i>
+                        <span id="railProductLabel">Shirt</span>
+                    </button>
+                    <button type="button" class="vp-rail-btn" data-pop="color" aria-expanded="false" aria-controls="vpPop" title="Change colour">
+                        <span id="railColorSwatch" class="vp-rail-swatch" style="background:#ffffff"></span>
+                        <span>Colour</span>
+                    </button>
+                </div>
+                <div class="vp-pop hidden" id="vpPop" role="dialog" aria-labelledby="vpPopTitle">
+                    <div class="vp-pop-head">
+                        <span id="vpPopTitle">Choose product</span>
+                        <button type="button" id="vpPopClose" aria-label="Close">&times;</button>
+                    </div>
+                    <div id="vpPopBody"></div>
+                </div>
+
                 <!-- Viewport Overlay Quick Action -->
-                <div class="absolute top-3 right-3 z-10 flex gap-2">
+                <div class="vp-actions absolute top-3 right-3 z-10 flex gap-2">
                     <button type="button" onclick="window.apparelViewer && window.apparelViewer.resetCamera()" title="Reset Camera View"
                         class="w-9 h-9 bg-white/90 backdrop-blur-md rounded-full border border-gray-200 shadow-sm flex items-center justify-center text-gray-600 hover:text-brand-600 hover:bg-white transition">
                         <i class="fa-solid fa-crosshairs text-xs"></i>
@@ -253,9 +272,9 @@ include __DIR__ . '/includes/header.php';
             <div class="studio-right-body">
 
                 <!-- Step 1: Product Selection -->
-                <div class="studio-step">
+                <div class="studio-step" id="stepProduct">
                     <h3 class="studio-step-title">1. Choose product</h3>
-                    <div class="grid grid-cols-4 gap-2">
+                    <div class="grid grid-cols-4 gap-2" id="productOptions">
                         <button type="button" onclick="canvasManager.setProduct('tshirt', 'assets/images/products/tshirt.png')"
                             class="product-btn border-2 border-brand-500 bg-brand-50 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
                             id="btn-prod-tshirt">
@@ -302,12 +321,12 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Step 2: Base Color -->
-                <div class="studio-step">
+                <div class="studio-step" id="stepColor">
                     <h3 class="studio-step-title flex justify-between items-center">
                         2. Garment colour
                         <span class="text-xs font-normal text-gray-500 normal-case tracking-normal" id="currentColorLabel">White</span>
                     </h3>
-                    <div class="flex flex-wrap gap-2.5">
+                    <div class="flex flex-wrap gap-2.5" id="colorOptions">
                         <button type="button" onclick="canvasManager.setProductColor('#ffffff', 'White')" title="White"
                             class="w-8 h-8 rounded-full shadow-sm border border-gray-300 bg-white ring-2 ring-offset-2 ring-brand-500 transition color-btn"></button>
                         <button type="button" onclick="canvasManager.setProductColor('#000000', 'Black')" title="Black"
@@ -433,7 +452,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Scripts -->
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.1.1"></script>
+<script src="assets/js/3d/order-state.js?v=2.2.0"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
 <script src="assets/js/3d/api-3d.js?v=1.2.0"></script>
 
@@ -515,7 +534,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.1.0');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.2.0');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {

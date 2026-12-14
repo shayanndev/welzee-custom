@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createProceduralProduct, getContactShadowTexture } from './procedural.js';
-import { PlacementManager } from './placement.js?v=1.1.0';
+import { PlacementManager } from './placement.js?v=1.2.0';
 
 const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -164,6 +164,9 @@ export class ApparelViewer {
         this.controls.maxPolarAngle = Math.PI / 2 + 0.05;
         this.controls.autoRotate = this.autoRotateActive;
         this.controls.autoRotateSpeed = 1.2;
+        // Phones: a one-finger up/down swipe scrolls the page; sideways swipes turn the
+        // garment, two fingers zoom. (OrbitControls sets 'none', which traps the page.)
+        canvasEl.style.touchAction = 'pan-y';
 
         this.controls.addEventListener('start', () => {
             // A manual drag cancels any running "rotate to side" animation
@@ -214,7 +217,28 @@ export class ApparelViewer {
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h);
+        // Keep the whole garment in view when the view gets narrower or wider
+        if (this._frame && this.controls) {
+            const fit = this._fitDistance();
+            const ratio = fit / (this._frame.fit || fit);
+            if (Math.abs(ratio - 1) > 0.01) {
+                const off = this.camera.position.clone().sub(this.controls.target).multiplyScalar(ratio);
+                this.camera.position.copy(this.controls.target).add(off);
+                this.controls.maxDistance = Math.max(this.controls.maxDistance, fit * 2.5);
+                this.controls.update();
+            }
+            this._frame.fit = fit;
+        }
         this.requestRender();
+    }
+
+    /** Camera distance that shows the full height AND width of the garment in the current view shape. */
+    _fitDistance() {
+        const f = this._frame;
+        if (!f) return 0;
+        const t = Math.tan((this.camera.fov * Math.PI) / 360);
+        const needW = f.width ? (f.width / 2) * 1.3 / (t * (this.camera.aspect || 1)) : 0;
+        return Math.max(f.base, needW);
     }
 
     requestRender() {
@@ -533,7 +557,9 @@ export class ApparelViewer {
         const maxDim = Math.max(size.x, size.y, size.z);
         const fovRad = (this.camera.fov * Math.PI) / 180;
         const autoDist = (maxDim / 2) / Math.tan(fovRad / 2) * 1.35;
-        const dist = prodConf?.cameraDistance || autoDist;
+        this._frame = { base: prodConf?.cameraDistance || autoDist, width: size.x };
+        const dist = this._fitDistance();
+        this._frame.fit = dist;
 
         let target;
         if (Array.isArray(prodConf?.cameraTarget)) {

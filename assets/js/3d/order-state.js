@@ -76,7 +76,90 @@ class OrderState {
         this.initSizes();
         this.bindCurrencyEvents();
         this.bindLogoUpload();
+        this.initRail();
         this.renderLayers();
+    }
+
+    /* ------------- Phones: floating product / colour bar on the 3D view ------------- */
+
+    /**
+     * The bar shows the chosen product and colour. Tapping one opens a small card with the
+     * options. The card borrows the real option buttons from the right column (moved in,
+     * then moved back on close), so there is only one set of buttons to keep in sync.
+     */
+    initRail() {
+        const rail = document.getElementById('vpRail');
+        const pop = document.getElementById('vpPop');
+        const body = document.getElementById('vpPopBody');
+        const title = document.getElementById('vpPopTitle');
+        if (!rail || !pop || !body) return;
+        const parts = {
+            product: { el: document.getElementById('productOptions'), home: document.getElementById('stepProduct'), title: 'Choose product' },
+            color: { el: document.getElementById('colorOptions'), home: document.getElementById('stepColor'), title: 'Garment colour' }
+        };
+        let open = null;
+        const close = () => {
+            if (!open) return;
+            const p = parts[open];
+            if (p.el && p.home) p.home.appendChild(p.el);
+            pop.classList.add('hidden');
+            rail.querySelectorAll('[data-pop]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            open = null;
+        };
+        const show = (key) => {
+            const p = parts[key];
+            if (!p || !p.el) return;
+            close();
+            body.appendChild(p.el);
+            if (title) title.textContent = p.title;
+            pop.classList.remove('hidden');
+            const btn = rail.querySelector(`[data-pop="${key}"]`);
+            if (btn) btn.setAttribute('aria-expanded', 'true');
+            open = key;
+        };
+        rail.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-pop]');
+            if (!btn) return;
+            const key = btn.getAttribute('data-pop');
+            if (open === key) close(); else show(key);
+        });
+        const closeBtn = document.getElementById('vpPopClose');
+        if (closeBtn) closeBtn.addEventListener('click', close);
+        // Picking an option closes the card (the bar then shows the new choice)
+        body.addEventListener('click', (e) => {
+            if (e.target.closest('.product-btn, button.color-btn')) setTimeout(close, 120);
+        });
+        body.addEventListener('change', (e) => {
+            if (e.target && e.target.id === 'customColorPicker') setTimeout(close, 120);
+        });
+        // Tap outside or Escape closes it; so does growing to tablet / laptop size
+        document.addEventListener('pointerdown', (e) => {
+            if (open && !pop.contains(e.target) && !rail.contains(e.target)) close();
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        const mq = window.matchMedia ? window.matchMedia('(min-width: 768px)') : null;
+        if (mq) {
+            const onMq = () => { if (mq.matches) close(); };
+            if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+        }
+        this.updateRail();
+    }
+
+    /** Shows the chosen product (icon + name) and colour on the floating bar. */
+    updateRail() {
+        const btn = document.getElementById('btn-prod-' + this.currentProduct);
+        const icon = document.getElementById('railProductIcon');
+        const label = document.getElementById('railProductLabel');
+        if (btn && icon) {
+            const src = btn.querySelector('.btn-icon');
+            if (src) icon.className = Array.from(src.classList).filter(c => /^fa-/.test(c)).join(' ');
+        }
+        if (btn && label) {
+            const t = btn.querySelector('.btn-text');
+            if (t) label.textContent = t.textContent.trim();
+        }
+        const sw = document.getElementById('railColorSwatch');
+        if (sw) sw.style.background = this.currentColorHex;
     }
 
     /** Free-placement engine (null until the 3D view is ready). */
@@ -224,6 +307,7 @@ class OrderState {
         }
 
         this.updateFixedPartsNote();
+        this.updateRail();
         this.calculateTotal();
 
         // Inform 3D viewer if loaded (the placement engine switches to this product's layers)
@@ -677,6 +761,7 @@ class OrderState {
         } else {
             this.queue.push(() => this.viewer && this.viewer.setProductColor(hex));
         }
+        this.updateRail();
     }
 
     /** Small note after the colour name for products with fixed-colour parts (varsity sleeves). */
@@ -735,6 +820,7 @@ class OrderState {
         } else {
             this.queue.push(() => this.viewer && this.viewer.setProductColor(hex));
         }
+        this.updateRail();
     }
 
     setDesignMethod(method) {
