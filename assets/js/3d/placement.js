@@ -941,6 +941,13 @@ export class PlacementManager {
         window.addEventListener('pointerup', onUp);
         window.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); if (down && e.pointerId === down.id) { endDrag(false); down = null; } });
 
+        // The canvas lets the page scroll on a vertical swipe (touch-action: pan-y). While a
+        // selected design is being dragged, stop the page from scrolling instead.
+        // (pointerdown above runs first, so this.drag is already set.)
+        const stopScroll = (e) => { if (this.drag && e.cancelable) e.preventDefault(); };
+        canvas.addEventListener('touchstart', stopScroll, { passive: false });
+        canvas.addEventListener('touchmove', stopScroll, { passive: false });
+
         // Ctrl+Z undo, Ctrl+Y / Ctrl+Shift+Z redo (not while typing)
         window.addEventListener('keydown', (e) => {
             if (!(e.ctrlKey || e.metaKey) || e.altKey) return;

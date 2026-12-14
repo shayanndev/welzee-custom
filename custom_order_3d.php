@@ -12,7 +12,7 @@ $pageDescription = 'Experience Welzee\'s interactive 3D apparel studio. Rotate g
 
 $extraHead = '
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.3.0">
+    <link rel="stylesheet" href="' . app_base_url() . 'assets/css/3d.css?v=1.5.2">
     <!-- Native ES Module Import Map for Self-Hosted Three.js r162 (Minified) -->
     <script type="importmap">
     {
@@ -26,22 +26,24 @@ $extraHead = '
 include __DIR__ . '/includes/header.php';
 ?>
 
-<div class="customizer-3d-container max-w-full mx-auto w-full px-4 sm:px-6 lg:px-8 py-10">
+<div class="customizer-3d-container studio-page max-w-full mx-auto w-full px-3 sm:px-5 lg:px-6 py-4 lg:py-3">
 
-    <div class="customizer-3d-header mb-8 text-center">
-        <div class="inline-flex items-center gap-2 px-3 py-1 bg-brand-50 border border-brand-200 rounded-full text-xs font-semibold text-brand-700 mb-3">
-            <i class="fa-solid fa-cube"></i> Interactive 3D Studio (Beta)
+    <!-- Slim title bar: keeps the studio on the first screen -->
+    <div class="customizer-3d-header studio-titlebar">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 class="text-2xl lg:text-xl font-extrabold tracking-tight text-gray-900">Design Your Custom Apparel in 3D</h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-brand-50 border border-brand-200 rounded-full text-[11px] font-semibold text-brand-700">
+                <i class="fa-solid fa-cube"></i> 3D Studio (Beta)
+            </span>
         </div>
-        <h1 class="text-4xl font-extrabold tracking-tight text-gray-900 mb-2">Design Your Custom Apparel in 3D</h1>
-        <p class="text-lg text-gray-500 max-w-2xl mx-auto">Rotate and inspect your garment in full 3D, customize embroidery or print placement, and request a personalized wholesale quote.</p>
-        <p class="mt-3 text-sm text-gray-500">
+        <p class="text-sm text-gray-500">
             Prefer the simple designer?
             <a href="<?php echo $base_url; ?>custom_order" class="js-classic-link font-semibold text-brand-700 underline hover:text-brand-800">Classic view</a>
         </p>
     </div>
 
     <!-- Fallback Notice for unsupported browsers (Hidden by default) -->
-    <div id="webglFallbackAlert" class="hidden mb-8 max-w-4xl mx-auto">
+    <div id="webglFallbackAlert" class="hidden mb-6 max-w-4xl mx-auto">
         <div class="webgl-fallback-card">
             <i class="fa-solid fa-triangle-exclamation text-3xl text-amber-500 mb-3"></i>
             <h3 class="text-xl font-bold text-gray-900 mb-2">3D Hardware Acceleration Unavailable</h3>
@@ -52,12 +54,133 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <div class="flex flex-col lg:flex-row gap-8">
+    <!-- Studio: left = your design, centre = 3D model, right = product and order.
+         On phones and tablets the columns stack: model first, then design, then order. -->
+    <div class="studio">
 
-        <!-- 3D Viewport & Artwork Studio (Left) -->
-        <div class="w-full lg:w-7/12 flex flex-col items-center">
-            
-            <!-- 3D Canvas Viewport -->
+        <!-- LEFT: text, logos and every design on the garment (built by order-state.js) -->
+        <aside class="studio-col studio-left design-panel" id="designPanel" aria-label="Your design">
+            <div class="design-panel-head">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group text-brand-600"></i>
+                    <span class="text-sm font-bold text-gray-800">Your design</span>
+                    <span id="artworkProductBadge" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">TSHIRT</span>
+                </div>
+                <div class="flex gap-1.5">
+                    <button type="button" id="undoBtn" class="dp-btn dp-icon" onclick="canvasManager.undo()" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="fa-solid fa-rotate-left"></i></button>
+                    <button type="button" id="redoBtn" class="dp-btn dp-icon" onclick="canvasManager.redo()" title="Redo (Ctrl+Y)" aria-label="Redo" disabled><i class="fa-solid fa-rotate-right"></i></button>
+                </div>
+            </div>
+
+            <p id="restoreNote" class="dp-restore hidden"><i class="fa-solid fa-clock-rotate-left"></i> We kept your last design from this browser. <button type="button" class="dp-link" onclick="canvasManager.startOver()">Start over</button></p>
+
+            <!-- Add text -->
+            <div class="dp-section">
+                <label for="textInput" class="dp-section-title"><i class="fa-solid fa-font"></i> Add text</label>
+                <div class="flex gap-2">
+                    <input type="text" id="textInput" class="dp-input flex-grow min-w-0" placeholder="e.g. Your Company Name" maxlength="80">
+                    <button type="button" onclick="canvasManager.addText()" class="dp-add-btn">Add</button>
+                </div>
+            </div>
+
+            <!-- Add logo -->
+            <div class="dp-section">
+                <span class="dp-section-title"><i class="fa-solid fa-image"></i> Add logo</span>
+                <div class="dp-dropzone relative" id="dropzone">
+                    <input type="file" id="uploadImage" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        accept="image/png, image/jpeg, image/jpg, image/svg+xml" aria-label="Upload a logo">
+                    <i class="fa-solid fa-cloud-arrow-up text-xl text-brand-500"></i>
+                    <span><span class="font-semibold text-gray-700">Click or drop a logo</span><br><span class="text-[11px] text-gray-500">PNG, JPG, SVG up to 5MB · up to 6 logos</span></span>
+                </div>
+            </div>
+
+            <p class="dp-help">New designs appear in the middle of the view. Place them <strong>anywhere</strong>: front, back, sleeves, hood or sides. <span class="dp-help-mouse">Drag a design on the garment to move it.</span><span class="dp-help-touch">Tap a design to select it, then drag it or tap a new spot on the garment.</span></p>
+
+            <p id="layerEmpty" class="dp-empty"><i class="fa-regular fa-hand-pointer"></i> No text or logo yet.</p>
+            <ul id="layerList" class="layer-list" aria-label="Text and logos on this product"></ul>
+
+            <!-- Controls for the selected layer -->
+            <div id="layerEditor" class="layer-editor hidden">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span id="layerEditorTitle" class="text-xs font-bold uppercase tracking-wider text-gray-500">Selected</span>
+                        <span id="layerEditorSpot" class="dp-spot"></span>
+                    </div>
+                    <button type="button" class="dp-link" onclick="canvasManager.deselect()">Done</button>
+                </div>
+                <div id="layerTextRow" class="hidden grid grid-cols-3 gap-3 mb-3">
+                    <label class="col-span-3 block">
+                        <span class="dp-label">Text (press Enter for a new line, up to 4 lines)</span>
+                        <textarea id="layerTextInput" rows="2" maxlength="120" class="dp-input dp-textarea" oninput="canvasManager.updateLayerText(this.value)"></textarea>
+                    </label>
+                    <label class="block col-span-2">
+                        <span class="dp-label">Font</span>
+                        <select id="fontFamily" class="dp-input" onchange="canvasManager.updateTextOptions()">
+                            <option value="Inter">Inter</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Times New Roman">Times</option>
+                            <option value="Courier New">Courier</option>
+                            <option value="Georgia">Georgia</option>
+                            <option value="Impact">Impact</option>
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="dp-label">Colour</span>
+                        <input type="color" id="textColor" class="dp-color" oninput="canvasManager.updateTextOptions()">
+                    </label>
+                </div>
+                <label class="block mb-3">
+                    <span class="dp-label">Spot name (for our team; change it if it is not right)</span>
+                    <select id="layerSpot" class="dp-input" onchange="canvasManager.setLayerSpot(this.value)"></select>
+                </label>
+                <label class="block mb-3">
+                    <span class="dp-label flex justify-between"><span>Size (width)</span><span id="layerSizeVal" class="text-gray-700"></span></span>
+                    <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" oninput="canvasManager.setLayerSize(this.value)">
+                </label>
+                <label class="block mb-3">
+                    <span class="dp-label flex justify-between"><span>Rotation</span><span id="layerRotateVal" class="text-gray-700"></span></span>
+                    <input type="range" id="layerRotate" min="-180" max="180" step="1" class="dp-range" oninput="canvasManager.setLayerRotation(this.value)">
+                </label>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" class="dp-btn" onclick="canvasManager.duplicateSelected()"><i class="fa-regular fa-clone"></i> Duplicate</button>
+                    <button type="button" class="dp-btn dp-btn-danger" onclick="canvasManager.deleteSelected()"><i class="fa-solid fa-trash-can"></i> Remove</button>
+                </div>
+            </div>
+
+            <!-- Decoration method -->
+            <div class="dp-section mt-4">
+                <span class="dp-section-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Decoration method</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="designMethod" value="embroidery" class="peer sr-only" checked onchange="canvasManager.setDesignMethod(this.value)">
+                        <div class="dp-method peer-checked:border-brand-500 peer-checked:bg-brand-50">
+                            <span class="font-bold text-sm text-gray-700">Embroidery</span>
+                            <span class="text-[10px] text-gray-500">Raised thread & sheen</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="designMethod" value="print" class="peer sr-only" onchange="canvasManager.setDesignMethod(this.value)">
+                        <div class="dp-method peer-checked:border-brand-500 peer-checked:bg-brand-50">
+                            <span class="font-bold text-sm text-gray-700">Print</span>
+                            <span class="text-[10px] text-gray-500">Smooth matte finish</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center gap-2 mt-4 pt-3 border-t border-gray-100">
+                <button type="button" id="layerClearBtn" onclick="canvasManager.clearCanvas()" class="dp-btn" disabled>
+                    <i class="fa-solid fa-trash-can text-gray-400"></i> Clear all
+                </button>
+                <button type="button" onclick="canvasManager.downloadDesign()" class="dp-btn dp-btn-brand">
+                    <i class="fa-solid fa-camera"></i> Save snapshot
+                </button>
+            </div>
+            <p class="dp-note"><i class="fa-regular fa-envelope"></i> Every design is checked by our team. We email you a proof with placement and final price before production.</p>
+        </aside>
+
+        <!-- CENTRE: the 3D model -->
+        <div class="studio-center">
             <div class="viewport-3d-wrapper relative overflow-hidden" id="viewport3d">
                 <!-- Static Instant Poster for Initial LCP -->
                 <div id="posterContainer" class="absolute inset-0 flex items-center justify-center transition-opacity duration-500 z-10 pointer-events-none">
@@ -111,8 +234,27 @@ include __DIR__ . '/includes/header.php';
                     <button type="button" onclick="canvasManager.showView('right')">Right</button>
                 </div>
 
+                <!-- Phones: floating bar with the chosen product and colour; tap to change -->
+                <div class="vp-rail" id="vpRail" aria-label="Product and colour">
+                    <button type="button" class="vp-rail-btn" data-pop="product" aria-expanded="false" aria-controls="vpPop" title="Change product">
+                        <i id="railProductIcon" class="fa-solid fa-shirt"></i>
+                        <span id="railProductLabel">Shirt</span>
+                    </button>
+                    <button type="button" class="vp-rail-btn" data-pop="color" aria-expanded="false" aria-controls="vpPop" title="Change colour">
+                        <span id="railColorSwatch" class="vp-rail-swatch" style="background:#ffffff"></span>
+                        <span>Colour</span>
+                    </button>
+                </div>
+                <div class="vp-pop hidden" id="vpPop" role="dialog" aria-labelledby="vpPopTitle">
+                    <div class="vp-pop-head">
+                        <span id="vpPopTitle">Choose product</span>
+                        <button type="button" id="vpPopClose" aria-label="Close">&times;</button>
+                    </div>
+                    <div id="vpPopBody"></div>
+                </div>
+
                 <!-- Viewport Overlay Quick Action -->
-                <div class="absolute top-4 right-4 z-10 flex gap-2">
+                <div class="vp-actions absolute top-3 right-3 z-10 flex gap-2">
                     <button type="button" onclick="window.apparelViewer && window.apparelViewer.resetCamera()" title="Reset Camera View"
                         class="w-9 h-9 bg-white/90 backdrop-blur-md rounded-full border border-gray-200 shadow-sm flex items-center justify-center text-gray-600 hover:text-brand-600 hover:bg-white transition">
                         <i class="fa-solid fa-crosshairs text-xs"></i>
@@ -123,254 +265,124 @@ include __DIR__ . '/includes/header.php';
                     </button>
                 </div>
             </div>
-
-            <!-- Design layers: every text / logo on the garment (built by order-state.js) -->
-            <div class="design-panel" id="designPanel">
-                <div class="design-panel-head">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-layer-group text-brand-600"></i>
-                        <span class="text-sm font-bold text-gray-800">Your design</span>
-                        <span id="artworkProductBadge" class="text-[11px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded">TSHIRT</span>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" id="undoBtn" class="dp-btn dp-icon" onclick="canvasManager.undo()" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="fa-solid fa-rotate-left"></i></button>
-                        <button type="button" id="redoBtn" class="dp-btn dp-icon" onclick="canvasManager.redo()" title="Redo (Ctrl+Y)" aria-label="Redo" disabled><i class="fa-solid fa-rotate-right"></i></button>
-                        <button type="button" class="dp-btn" onclick="canvasManager.focusTextInput()"><i class="fa-solid fa-font"></i> Add text</button>
-                        <button type="button" class="dp-btn" onclick="canvasManager.openLogoPicker()"><i class="fa-solid fa-image"></i> Add logo</button>
-                    </div>
-                </div>
-                <p class="dp-help">Place text and logos <strong>anywhere</strong>: front, back, sleeves, hood or sides. <span class="dp-help-mouse">Drag a design on the garment to move it.</span><span class="dp-help-touch">Tap a design to select it, then drag it or tap a new spot on the garment.</span></p>
-
-                <p id="restoreNote" class="dp-restore hidden"><i class="fa-solid fa-clock-rotate-left"></i> We kept your last design from this browser. <button type="button" class="dp-link" onclick="canvasManager.startOver()">Start over</button></p>
-                <p id="layerEmpty" class="dp-empty"><i class="fa-regular fa-hand-pointer"></i> No text or logo yet. Add one and it appears in the middle of the view.</p>
-                <ul id="layerList" class="layer-list" aria-label="Text and logos on this product"></ul>
-
-                <!-- Controls for the selected layer -->
-                <div id="layerEditor" class="layer-editor hidden">
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <div>
-                            <span id="layerEditorTitle" class="text-xs font-bold uppercase tracking-wider text-gray-500">Selected</span>
-                            <span id="layerEditorSpot" class="dp-spot"></span>
-                        </div>
-                        <button type="button" class="dp-link" onclick="canvasManager.deselect()">Done</button>
-                    </div>
-                    <div id="layerTextRow" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-                        <label class="sm:col-span-3 block">
-                            <span class="dp-label">Text (press Enter for a new line, up to 4 lines)</span>
-                            <textarea id="layerTextInput" rows="2" maxlength="120" class="dp-input dp-textarea" oninput="canvasManager.updateLayerText(this.value)"></textarea>
-                        </label>
-                        <label class="block sm:col-span-2">
-                            <span class="dp-label">Font</span>
-                            <select id="fontFamily" class="dp-input" onchange="canvasManager.updateTextOptions()">
-                                <option value="Inter">Inter</option>
-                                <option value="Arial">Arial</option>
-                                <option value="Times New Roman">Times</option>
-                                <option value="Courier New">Courier</option>
-                                <option value="Georgia">Georgia</option>
-                                <option value="Impact">Impact</option>
-                            </select>
-                        </label>
-                        <label class="block">
-                            <span class="dp-label">Colour</span>
-                            <input type="color" id="textColor" class="dp-color" oninput="canvasManager.updateTextOptions()">
-                        </label>
-                    </div>
-                    <label class="block mb-3">
-                        <span class="dp-label">Spot name (for our team; change it if it is not right)</span>
-                        <select id="layerSpot" class="dp-input" onchange="canvasManager.setLayerSpot(this.value)"></select>
-                    </label>
-                    <label class="block mb-3">
-                        <span class="dp-label flex justify-between"><span>Size (width)</span><span id="layerSizeVal" class="text-gray-700"></span></span>
-                        <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" oninput="canvasManager.setLayerSize(this.value)">
-                    </label>
-                    <label class="block mb-3">
-                        <span class="dp-label flex justify-between"><span>Rotation</span><span id="layerRotateVal" class="text-gray-700"></span></span>
-                        <input type="range" id="layerRotate" min="-180" max="180" step="1" class="dp-range" oninput="canvasManager.setLayerRotation(this.value)">
-                    </label>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" class="dp-btn" onclick="canvasManager.duplicateSelected()"><i class="fa-regular fa-clone"></i> Duplicate</button>
-                        <button type="button" class="dp-btn dp-btn-danger" onclick="canvasManager.deleteSelected()"><i class="fa-solid fa-trash-can"></i> Remove</button>
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap justify-between items-center gap-2 mt-4 pt-3 border-t border-gray-100">
-                    <button type="button" id="layerClearBtn" onclick="canvasManager.clearCanvas()" class="dp-btn" disabled>
-                        <i class="fa-solid fa-trash-can text-gray-400"></i> Clear all
-                    </button>
-                    <button type="button" onclick="canvasManager.downloadDesign()" class="dp-btn dp-btn-brand">
-                        <i class="fa-solid fa-camera"></i> Save 3D Snapshot
-                    </button>
-                </div>
-                <p class="dp-note"><i class="fa-regular fa-envelope"></i> Every design is checked by our team. We email you a proof with placement and final price before production.</p>
-            </div>
-
         </div>
 
-        <!-- Customization Sidebar (Right - Form inputs identical to 2D customizer) -->
-        <div class="w-full lg:w-5/12 bg-white rounded-2xl shadow-xl border border-gray-100 p-6 lg:p-8 flex flex-col max-h-[850px] overflow-y-auto scrollbar-hide">
+        <!-- RIGHT: product, colour, sizes and order -->
+        <aside class="studio-col studio-right" aria-label="Product and order">
+            <div class="studio-right-body">
 
-            <!-- Step 1: Product Selection -->
-            <div class="mb-8 border-b pb-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">1. Choose Product</h3>
-                <div class="grid grid-cols-4 lg:grid-cols-4 gap-3">
-                    <button type="button" onclick="canvasManager.setProduct('tshirt', 'assets/images/products/tshirt.png')"
-                        class="product-btn border-2 border-brand-500 bg-brand-50 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-tshirt">
-                        <i class="fa-solid fa-shirt text-xl text-brand-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-800 btn-text">Shirt</span>
-                    </button>
-                    <button type="button" onclick="canvasManager.setProduct('polo', 'assets/images/products/polo.png')"
-                        class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-polo">
-                        <i class="fa-solid fa-user-tie text-xl text-gray-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-600 btn-text">Polo</span>
-                    </button>
-                    <button type="button" onclick="canvasManager.setProduct('hoodie', 'assets/images/products/hoodie.png')"
-                        class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-hoodie">
-                        <i class="fa-solid fa-user-ninja text-xl text-gray-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-600 btn-text">Hoodie</span>
-                    </button>
-                    <button type="button" onclick="canvasManager.setProduct('varsity', 'assets/images/products/varsity_jacket.png')"
-                        class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-varsity">
-                        <i class="fa-solid fa-vest text-xl text-gray-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-600 btn-text text-center leading-tight">Varsity<br>Jacket</span>
-                    </button>
-                    <button type="button" onclick="canvasManager.setProduct('cap', 'assets/images/products/cap.png')"
-                        class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-cap">
-                        <i class="fa-brands fa-redhat text-xl text-gray-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-600 btn-text">Cap</span>
-                    </button>
-                    <button type="button" onclick="canvasManager.setProduct('visor', 'assets/images/products/visor.png')"
-                        class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-visor">
-                        <i class="fa-solid fa-masks-theater text-xl text-gray-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-600 btn-text">Visor</span>
-                    </button>
-                    <button type="button" onclick="canvasManager.setProduct('bag', 'assets/images/products/bag.png')"
-                        class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
-                        id="btn-prod-bag">
-                        <i class="fa-solid fa-shopping-bag text-xl text-gray-600 btn-icon"></i>
-                        <span class="text-[10px] sm:text-xs font-semibold text-gray-600 btn-text">Bag</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Step 2: Base Color -->
-            <div class="mb-8 border-b pb-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex justify-between items-center">
-                    2. Garment Color
-                    <span class="text-xs font-normal text-gray-500 normal-case" id="currentColorLabel">White</span>
-                </h3>
-                <div class="flex flex-wrap gap-3">
-                    <button type="button" onclick="canvasManager.setProductColor('#ffffff', 'White')"
-                        class="w-8 h-8 rounded-full shadow-sm border border-gray-300 bg-white ring-2 ring-offset-2 ring-brand-500 transition color-btn"></button>
-                    <button type="button" onclick="canvasManager.setProductColor('#000000', 'Black')"
-                        class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-black hover:scale-110 transition color-btn"></button>
-                    <button type="button" onclick="canvasManager.setProductColor('#1e3a8a', 'Navy Blue')"
-                        class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-blue-900 hover:scale-110 transition color-btn"></button>
-                    <button type="button" onclick="canvasManager.setProductColor('#991b1b', 'Crimson Red')"
-                        class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-red-800 hover:scale-110 transition color-btn"></button>
-                    <button type="button" onclick="canvasManager.setProductColor('#14532d', 'Forest Green')"
-                        class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-green-900 hover:scale-110 transition color-btn"></button>
-                    <button type="button" onclick="canvasManager.setProductColor('#4b5563', 'Charcoal')"
-                        class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-gray-600 hover:scale-110 transition color-btn"></button>
-
-                    <!-- Custom Color picker -->
-                    <div class="relative w-8 h-8 rounded-full shadow-sm border border-gray-300 overflow-hidden transition color-btn flex items-center justify-center bg-gradient-to-br from-red-500 via-green-500 to-blue-500 cursor-pointer"
-                        title="Custom Color">
-                        <input type="color" id="customColorPicker"
-                            class="absolute inset-0 w-[200%] h-[200%] top-[-50%] left-[-50%] cursor-pointer opacity-0"
-                            onchange="canvasManager.setCustomColor(this.value)">
-                        <i class="fa-solid fa-plus text-white text-xs pointer-events-none drop-shadow-md"></i>
+                <!-- Step 1: Product Selection -->
+                <div class="studio-step" id="stepProduct">
+                    <h3 class="studio-step-title">1. Choose product</h3>
+                    <div class="grid grid-cols-4 gap-2" id="productOptions">
+                        <button type="button" onclick="canvasManager.setProduct('tshirt', 'assets/images/products/tshirt.png')"
+                            class="product-btn border-2 border-brand-500 bg-brand-50 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-tshirt">
+                            <i class="fa-solid fa-shirt text-lg text-brand-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-800 btn-text">Shirt</span>
+                        </button>
+                        <button type="button" onclick="canvasManager.setProduct('polo', 'assets/images/products/polo.png')"
+                            class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-polo">
+                            <i class="fa-solid fa-user-tie text-lg text-gray-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-600 btn-text">Polo</span>
+                        </button>
+                        <button type="button" onclick="canvasManager.setProduct('hoodie', 'assets/images/products/hoodie.png')"
+                            class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-hoodie">
+                            <i class="fa-solid fa-user-ninja text-lg text-gray-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-600 btn-text">Hoodie</span>
+                        </button>
+                        <button type="button" onclick="canvasManager.setProduct('varsity', 'assets/images/products/varsity_jacket.png')"
+                            class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-varsity">
+                            <i class="fa-solid fa-vest text-lg text-gray-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-600 btn-text">Varsity</span>
+                        </button>
+                        <button type="button" onclick="canvasManager.setProduct('cap', 'assets/images/products/cap.png')"
+                            class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-cap">
+                            <i class="fa-brands fa-redhat text-lg text-gray-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-600 btn-text">Cap</span>
+                        </button>
+                        <button type="button" onclick="canvasManager.setProduct('visor', 'assets/images/products/visor.png')"
+                            class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-visor">
+                            <i class="fa-solid fa-masks-theater text-lg text-gray-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-600 btn-text">Visor</span>
+                        </button>
+                        <button type="button" onclick="canvasManager.setProduct('bag', 'assets/images/products/bag.png')"
+                            class="product-btn border-2 border-transparent hover:border-gray-200 bg-gray-50 hover:bg-gray-100 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
+                            id="btn-prod-bag">
+                            <i class="fa-solid fa-shopping-bag text-lg text-gray-600 btn-icon"></i>
+                            <span class="text-[11px] font-semibold text-gray-600 btn-text">Bag</span>
+                        </button>
                     </div>
                 </div>
-            </div>
 
-            <!-- Step 3: Design Details (Text & Logo) -->
-            <div class="mb-8 border-b pb-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">3. Embroidery & Print Artwork</h3>
+                <!-- Step 2: Base Color -->
+                <div class="studio-step" id="stepColor">
+                    <h3 class="studio-step-title flex justify-between items-center">
+                        2. Garment colour
+                        <span class="text-xs font-normal text-gray-500 normal-case tracking-normal" id="currentColorLabel">White</span>
+                    </h3>
+                    <div class="flex flex-wrap gap-2.5" id="colorOptions">
+                        <button type="button" onclick="canvasManager.setProductColor('#ffffff', 'White')" title="White"
+                            class="w-8 h-8 rounded-full shadow-sm border border-gray-300 bg-white ring-2 ring-offset-2 ring-brand-500 transition color-btn"></button>
+                        <button type="button" onclick="canvasManager.setProductColor('#000000', 'Black')" title="Black"
+                            class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-black hover:scale-110 transition color-btn"></button>
+                        <button type="button" onclick="canvasManager.setProductColor('#1e3a8a', 'Navy Blue')" title="Navy Blue"
+                            class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-blue-900 hover:scale-110 transition color-btn"></button>
+                        <button type="button" onclick="canvasManager.setProductColor('#991b1b', 'Crimson Red')" title="Crimson Red"
+                            class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-red-800 hover:scale-110 transition color-btn"></button>
+                        <button type="button" onclick="canvasManager.setProductColor('#14532d', 'Forest Green')" title="Forest Green"
+                            class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-green-900 hover:scale-110 transition color-btn"></button>
+                        <button type="button" onclick="canvasManager.setProductColor('#4b5563', 'Charcoal')" title="Charcoal"
+                            class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-gray-600 hover:scale-110 transition color-btn"></button>
 
-                <div class="bg-gray-50 p-4 rounded-xl mb-4">
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Add Text</label>
-                    <div class="flex gap-2">
-                        <input type="text" id="textInput"
-                            class="flex-grow border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition"
-                            placeholder="e.g. Your Company Name" maxlength="80">
-                        <button type="button" onclick="canvasManager.addText()"
-                            class="bg-gray-800 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-900 transition shadow-sm whitespace-nowrap">Add</button>
-                    </div>
-
-                    <p class="text-xs text-gray-500 mt-2">It appears in the middle of the 3D view. Move it anywhere on the garment.</p>
-                </div>
-
-                <div class="bg-gray-50 p-4 rounded-xl">
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Logo/Emblem Image</label>
-                    <div class="relative border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-100 transition cursor-pointer"
-                        id="dropzone">
-                        <input type="file" id="uploadImage" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                            accept="image/png, image/jpeg, image/jpg, image/svg+xml">
-                        <i class="fa-solid fa-cloud-arrow-up text-3xl text-brand-500 mb-2"></i>
-                        <p class="text-sm font-medium text-gray-700">Click or drag logo here</p>
-                        <p class="text-xs text-gray-500 mt-1">PNG, JPG, SVG up to 5MB · up to 6 logos</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Step 4: Design Method -->
-            <div class="mb-8 border-b pb-6">
-                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">4. Decoration Method</h3>
-                <div class="grid grid-cols-2 gap-4">
-                    <label class="cursor-pointer relative">
-                        <input type="radio" name="designMethod" value="embroidery" class="peer sr-only" checked onchange="canvasManager.setDesignMethod(this.value)">
-                        <div class="border-2 border-gray-200 rounded-xl p-4 text-center peer-checked:border-brand-500 peer-checked:bg-brand-50 transition hover:bg-gray-50 h-full flex flex-col justify-center items-center gap-2 shadow-sm">
-                            <i class="fa-solid fa-wand-magic-sparkles text-2xl text-gray-400 peer-checked:text-brand-600"></i>
-                            <span class="font-bold text-sm text-gray-600 peer-checked:text-brand-700 block">Embroidery</span>
-                            <span class="text-[10px] text-gray-400">Raised thread & satin sheen</span>
+                        <!-- Custom Color picker -->
+                        <div class="relative w-8 h-8 rounded-full shadow-sm border border-gray-300 overflow-hidden transition color-btn flex items-center justify-center bg-gradient-to-br from-red-500 via-green-500 to-blue-500 cursor-pointer"
+                            title="Custom Color">
+                            <input type="color" id="customColorPicker"
+                                class="absolute inset-0 w-[200%] h-[200%] top-[-50%] left-[-50%] cursor-pointer opacity-0"
+                                onchange="canvasManager.setCustomColor(this.value)">
+                            <i class="fa-solid fa-plus text-white text-xs pointer-events-none drop-shadow-md"></i>
                         </div>
-                    </label>
-                    <label class="cursor-pointer relative">
-                        <input type="radio" name="designMethod" value="print" class="peer sr-only" onchange="canvasManager.setDesignMethod(this.value)">
-                        <div class="border-2 border-gray-200 rounded-xl p-4 text-center peer-checked:border-brand-500 peer-checked:bg-brand-50 transition hover:bg-gray-50 h-full flex flex-col justify-center items-center gap-2 shadow-sm">
-                            <i class="fa-solid fa-print text-2xl text-gray-400 peer-checked:text-brand-600"></i>
-                            <span class="font-bold text-sm text-gray-600 peer-checked:text-brand-700 block">Print</span>
-                            <span class="text-[10px] text-gray-400">Smooth matte finish</span>
-                        </div>
-                    </label>
+                    </div>
+                </div>
+
+                <!-- Step 3: Quantities -->
+                <div class="studio-step">
+                    <h3 class="studio-step-title">3. Sizes & quantities</h3>
+                    <div class="space-y-2" id="quantityContainer">
+                        <!-- Populated dynamically by order-state.js -->
+                    </div>
+                    <p class="text-[11px] text-gray-500 mt-3 leading-relaxed">* Indicative estimate for initial planning. Final custom quotation is confirmed based on stitch density, artwork specifications, garment blanks, and destination shipping.</p>
                 </div>
             </div>
 
-            <!-- Step 5: Quantities -->
-            <div class="mb-8">
-                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">5. Sizes & Quantities</h3>
-                <div class="space-y-3" id="quantityContainer">
-                    <!-- Populated dynamically by order-state.js -->
+            <!-- Always visible: totals and the order button -->
+            <div class="studio-order">
+                <div class="flex justify-between items-center text-sm font-semibold text-gray-600">
+                    <span>Total quantity</span>
+                    <span id="totalQuantityDisplay" class="text-gray-900">0</span>
                 </div>
-                <div class="mt-4 pt-4 border-t flex justify-between items-center text-lg font-bold text-gray-800">
-                    <span>Total Quantity:</span>
-                    <span id="totalQuantityDisplay">0</span>
-                </div>
-                <div class="mt-2 flex justify-between items-center text-lg font-bold text-gray-800">
-                    <span>Indicative Estimate:</span>
+                <div class="flex justify-between items-center text-lg font-bold text-gray-900">
+                    <span>Estimate</span>
                     <span id="totalPriceDisplay" class="text-primary">$0.00</span>
                 </div>
-                <div class="mt-1 flex justify-between items-start gap-3">
+                <div class="flex justify-between items-start gap-3">
                     <span id="sideSurchargeNote" class="hidden text-xs font-semibold text-brand-700"></span>
-                    <span class="text-[11px] text-gray-500 ml-auto text-right">Estimate only. Final quote confirmed by Welzee.</span>
+                    <span class="text-[11px] text-gray-500 ml-auto text-right">Final quote confirmed by Welzee.</span>
                 </div>
-                <p class="text-[11px] text-gray-500 mt-2 leading-relaxed">* Indicative estimate for initial planning. Final custom quotation is confirmed based on stitch density, artwork specifications, garment blanks, and destination shipping.</p>
+                <button type="button" onclick="apiManager.submitEnquiry()" id="submitBtn"
+                    class="w-full mt-2 bg-brand-600 text-white py-3 rounded-xl text-base font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    Request Pricing & Order
+                </button>
             </div>
+        </aside>
 
-            <!-- Submit Button -->
-            <button type="button" onclick="apiManager.submitEnquiry()" id="submitBtn"
-                class="w-full bg-brand-600 text-white py-4 rounded-xl text-lg font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 flex justify-center items-center gap-2 mt-auto">
-                <i class="fa-solid fa-paper-plane"></i>
-                Request 3D Pricing & Order
-            </button>
-
-        </div>
     </div>
 
 </div>
@@ -440,7 +452,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Scripts -->
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.1.0"></script>
+<script src="assets/js/3d/order-state.js?v=2.2.1"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
 <script src="assets/js/3d/api-3d.js?v=1.2.0"></script>
 
@@ -522,7 +534,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.1.0');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.2.1');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {
