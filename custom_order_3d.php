@@ -454,7 +454,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
 <script src="assets/js/3d/order-state.js?v=2.2.1"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
-<script src="assets/js/3d/api-3d.js?v=1.2.0"></script>
+<script src="assets/js/3d/api-3d.js?v=1.3.0"></script>
 
 <!-- Layer B: Lazy-loaded 3D engine (placement of text and logos runs inside it) -->
 <script type="module">
@@ -534,7 +534,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.2.1');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.3.0');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {
