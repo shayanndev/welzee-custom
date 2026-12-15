@@ -87,7 +87,23 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
           "@type": "Organization",
           "@id": "https://welzee.com/#organization",
           "name": "Welzee",
+          "alternateName": "Welzee Embroidery & Print",
+          "description": "Custom embroidery, garment printing and logo digitizing for T-shirts, polo shirts, hoodies, caps and more. Made in Karachi, Pakistan; shipped across Pakistan and to the United States.",
           "url": "https://welzee.com/",
+          "sameAs": [
+            "https://www.facebook.com/welzeeleather",
+            "https://www.instagram.com/welzeeleather.pk",
+            "https://www.pinterest.com/welzeeleather"
+          ],
+          "knowsAbout": ["Custom embroidery", "Embroidery digitizing", "DTG printing", "DTF printing", "Screen printing", "Custom apparel", "Corporate uniforms"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "email": "info@welzee.com",
+            "telephone": "+92 320 5993161",
+            "availableLanguage": ["English", "Urdu"],
+            "areaServed": ["PK", "US"]
+          },
           "logo": {
             "@type": "ImageObject",
             "@id": "https://welzee.com/#logo",
@@ -98,6 +114,7 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
           "telephone": "+92 320 5993161",
           "address": {
             "@type": "PostalAddress",
+            "addressLocality": "Karachi",
             "addressCountry": "PK"
           },
           "areaServed": [
