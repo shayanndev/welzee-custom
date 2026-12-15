@@ -156,10 +156,32 @@ if (!isset($base_url)) {
                 <a href="<?php echo $base_url; ?>privacy" class="hover:text-white transition">Privacy</a>
                 <a href="<?php echo $base_url; ?>terms" class="hover:text-white transition">Terms</a>
                 <a href="<?php echo $base_url; ?>sitemap.xml" class="hover:text-white transition">Sitemap</a>
+                <button type="button" onclick="welzeeConsent.open()" class="hover:text-white transition">Cookie choices</button>
             </div>
         </div>
     </div>
 </footer>
+
+<!-- Analytics consent bar (choice saved in localStorage 'welzee_consent') -->
+<div id="consentBar" class="hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-sm z-[9999] bg-white text-gray-700 text-sm rounded-xl shadow-2xl border border-gray-200 p-4" role="dialog" aria-live="polite" aria-label="Cookie choices">
+    <p class="leading-snug">We use Google Analytics cookies to see which pages help visitors. No advertising cookies. <a href="<?php echo $base_url; ?>privacy#analytics" class="text-primary-dark font-semibold underline">Privacy</a></p>
+    <div class="mt-3 flex gap-2 justify-end">
+        <button type="button" onclick="welzeeConsent.set('denied')" class="px-4 py-2 rounded-lg border border-gray-300 font-semibold hover:bg-gray-50">Decline</button>
+        <button type="button" onclick="welzeeConsent.set('granted')" class="px-4 py-2 rounded-lg bg-secondary text-white font-semibold hover:bg-secondary-light">Accept</button>
+    </div>
+</div>
+<script>
+    window.welzeeConsent = {
+        bar: function () { return document.getElementById('consentBar'); },
+        open: function () { var b = this.bar(); if (b) b.classList.remove('hidden'); },
+        set: function (v) {
+            try { localStorage.setItem('welzee_consent', v); } catch (e) {}
+            if (typeof gtag === 'function') gtag('consent', 'update', { analytics_storage: v });
+            var b = this.bar(); if (b) b.classList.add('hidden');
+        }
+    };
+    (function () { var c = null; try { c = localStorage.getItem('welzee_consent'); } catch (e) {} if (c !== 'granted' && c !== 'denied') welzeeConsent.open(); })();
+</script>
 </body>
 
 </html>

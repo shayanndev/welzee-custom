@@ -21,7 +21,7 @@ include __DIR__ . '/includes/header.php';
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 prose prose-lg prose-indigo max-w-none">
     <div class="bg-white rounded-2xl p-8 sm:p-12 shadow-sm border border-gray-100">
         
-        <p class="text-gray-500 text-xs uppercase font-bold tracking-widest mb-8 pb-4 border-b">Effective Date: November 2026</p>
+        <p class="text-gray-500 text-xs uppercase font-bold tracking-widest mb-8 pb-4 border-b">Effective Date: December 2026</p>
 
         <h2 class="text-2xl font-bold text-secondary mb-4 border-b pb-2">1. Information We Collect</h2>
         <p class="text-gray-600 text-sm leading-relaxed mb-6">
@@ -41,6 +41,11 @@ include __DIR__ . '/includes/header.php';
             <li><strong>Logistics & Couriers:</strong> Delivery address and recipient telephone details are provided to established domestic carriers (TCS, Leopards, CallCourier) and international air couriers to ensure physical delivery and tracking.</li>
             <li><strong>Payment Processing:</strong> Financial transactions are processed directly through authorized banking institutions (IBFT / Raast), mobile financial services (JazzCash, Easypaisa), and merchant gateway providers. Welzee does not store full credit card numbers or sensitive CVV codes on our servers.</li>
         </ul>
+
+        <h3 id="analytics" class="text-lg font-bold text-secondary mb-2">Website Analytics & Cookies</h3>
+        <p class="text-gray-600 text-sm leading-relaxed mb-6">
+            We use Google Analytics 4 to understand which pages and tools are useful (for example pages viewed, device type and approximate country). Google Analytics sets cookies in your browser. Visitors in the European Economic Area, the United Kingdom and Switzerland are measured only after they press &ldquo;Accept&rdquo;; everyone else can press &ldquo;Decline&rdquo; at any time. You can change your choice with the &ldquo;Cookie choices&rdquo; link at the bottom of every page. We do not use advertising cookies. Your choice is stored in your own browser only.
+        </p>
 
         <h2 class="text-2xl font-bold text-secondary mb-4 border-b pb-2">4. Proprietary Artwork & Intellectual Property</h2>
         <p class="text-gray-600 text-sm leading-relaxed mb-6">
