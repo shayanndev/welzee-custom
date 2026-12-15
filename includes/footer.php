@@ -10,10 +10,10 @@ if (!isset($base_url)) {
 <!-- Global Footer -->
 <footer class="bg-secondary text-gray-300 pt-16 pb-8 mt-auto border-t-[6px] border-primary">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10 xl:gap-12 mb-12">
 
             <!-- Brand Info Column -->
-            <div class="col-span-1 lg:col-span-1">
+            <div class="sm:col-span-2 lg:col-span-1">
                 <div class="flex items-center gap-3 mb-6">
                     <div class="w-10 h-10 bg-primary text-white flex justify-center items-center rounded-lg shadow-md">
                         <i class="fa-solid fa-shirt text-lg"></i>
@@ -54,15 +54,36 @@ if (!isset($base_url)) {
                     <li><a href="<?php echo $base_url, welzee_customizer_href(); ?>"
                             class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
                                 class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Custom Order</a></li>
-                    <li><a href="<?php echo $base_url; ?>free-tools"
-                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
-                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Free Mockup Tools</a></li>
                     <li><a href="<?php echo $base_url; ?>about"
                             class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
                                 class="fa-solid fa-chevron-right text-[10px] text-primary"></i> About Us</a></li>
                     <li><a href="<?php echo $base_url; ?>contact"
                             class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
                                 class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Free Tools Column -->
+            <div>
+                <h2
+                    class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
+                    Free Tools</h2>
+                <ul class="space-y-3 text-sm">
+                    <?php foreach ([
+                        'background-remover' => 'Background Remover',
+                        '3d-mockup-generator' => '3D Mockup Generator',
+                        'monogram-maker' => 'Monogram Maker',
+                        'embroidery-stitch-count-calculator' => 'Stitch Count Calculator',
+                        'image-dpi-checker' => 'Image DPI Checker',
+                        'image-compressor' => 'Image Compressor',
+                    ] as $__fSlug => $__fName): ?>
+                    <li><a href="<?php echo $base_url, $__fSlug; ?>"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> <?php echo e($__fName); ?></a></li>
+                    <?php endforeach; ?>
+                    <li><a href="<?php echo $base_url; ?>free-tools"
+                            class="text-white font-semibold hover:text-primary transition flex items-center gap-2">All free tools <i
+                                class="fa-solid fa-arrow-right text-[10px] text-primary"></i></a></li>
                 </ul>
             </div>
 

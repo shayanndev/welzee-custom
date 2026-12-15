@@ -1,7 +1,7 @@
 /* assets/js/toolkit/bg-ai-worker.js
  * Background removal AI, run in a Web Worker so the page never freezes.
  * Model: U^2-Net-p (Apache-2.0), engine: onnxruntime-web (MIT). Everything runs on the visitor's device.
- * In:  { id, model: <model URL>, pixels: Uint8ClampedArray (320 x 320 RGBA) }
+ * In:  { id, model: <model URL>, pixels: Uint8ClampedArray (320 x 320 RGBA) }  or  { warm: true, model } to pre-load
  * Out: { type: 'progress', p } while the model downloads, then { type: 'done', id, mask: Float32Array(320*320) 0..1 }
  */
 'use strict';
@@ -33,7 +33,9 @@ function load(modelUrl) {
         sessionPromise = (async () => {
             importScripts(ORT_BASE + 'ort.wasm.min.js');
             self.ort.env.wasm.wasmPaths = ORT_BASE;
-            self.ort.env.wasm.numThreads = 1;      // no cross-origin isolation on the site: single thread
+            // Multi-threaded only when the page is cross-origin isolated (see background-remover.php), else 1 core.
+            const cores = self.navigator.hardwareConcurrency || 2;
+            self.ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, cores)) : 1;
             const bytes = await download(modelUrl);
             return self.ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
         })();
@@ -43,7 +45,11 @@ function load(modelUrl) {
 }
 
 self.onmessage = async (e) => {
-    const { id, model, pixels } = e.data;
+    const { id, model, pixels, warm } = e.data;
+    if (warm) {   // pre-load engine + model while the visitor is still choosing a photo
+        load(model).then(() => postMessage({ type: 'ready' }), () => { /* the real run retries */ });
+        return;
+    }
     try {
         const s = await load(model);
         postMessage({ type: 'running' });

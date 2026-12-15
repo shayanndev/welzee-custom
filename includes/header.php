@@ -327,10 +327,40 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
             </a>
             
             <!-- Desktop Navigation (Centered) -->
-            <nav class="hidden lg:flex flex-grow justify-center items-center gap-8 text-[15px] font-semibold text-secondary relative h-full">
+            <nav class="hidden lg:flex flex-grow justify-center items-center gap-5 xl:gap-8 whitespace-nowrap text-[14px] xl:text-[15px] font-semibold text-secondary relative h-full">
                 <a href="<?php echo $base_url; ?>" class="hover:text-primary transition flex items-center h-full <?php echo ($currentPage == '') ? 'text-primary border-b-2 border-primary' : ''; ?>">Home</a>
                 <a href="<?php echo $base_url; ?>services" class="hover:text-primary transition flex items-center h-full <?php echo ($currentPage == 'services') ? 'text-primary border-b-2 border-primary' : ''; ?>">Services</a>
                 <a href="<?php echo $base_url; ?>about" class="hover:text-primary transition flex items-center h-full <?php echo ($currentPage == 'about') ? 'text-primary border-b-2 border-primary' : ''; ?>">About Us</a>
+                <?php
+                // "Free Tools" menu: top tools + link to the hub. Active on the hub and on every tool page.
+                $__navToolsActive = ($currentPage === 'free-tools') || isset($toolSlug);
+                $__navTools = [
+                    ['background-remover', 'fa-wand-magic-sparkles', 'Background Remover', 'AI cut-out, transparent PNG'],
+                    ['3d-mockup-generator', 'fa-cube', '3D Mockup Generator', 'Your logo on a 3D garment'],
+                    ['monogram-maker', 'fa-font', 'Monogram Maker', 'Initials ready for embroidery'],
+                    ['embroidery-stitch-count-calculator', 'fa-calculator', 'Stitch Count Calculator', 'Estimate stitches and price'],
+                    ['image-dpi-checker', 'fa-magnifying-glass', 'Image DPI Checker', 'Is your file sharp enough to print?'],
+                ];
+                ?>
+                <div class="relative group h-full flex items-center">
+                    <a href="<?php echo $base_url; ?>free-tools" class="hover:text-primary transition flex items-center gap-1.5 h-full <?php echo $__navToolsActive ? 'text-primary border-b-2 border-primary' : ''; ?>">Free Tools <i class="fa-solid fa-chevron-down text-[10px] opacity-60 transition group-hover:rotate-180"></i></a>
+                    <div class="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-80 invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition duration-150 z-50">
+                        <div class="bg-white rounded-xl shadow-xl border border-gray-100 p-2 text-left">
+                            <?php foreach ($__navTools as $__t): ?>
+                            <a href="<?php echo $base_url, $__t[0]; ?>" class="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-gray-50 transition">
+                                <span class="w-9 h-9 shrink-0 rounded-lg bg-primary-light text-primary-dark flex items-center justify-center"><i class="fa-solid <?php echo $__t[1]; ?>"></i></span>
+                                <span class="flex flex-col leading-tight">
+                                    <span class="text-sm font-semibold text-secondary"><?php echo e($__t[2]); ?></span>
+                                    <span class="text-xs font-normal text-gray-500 mt-0.5"><?php echo e($__t[3]); ?></span>
+                                </span>
+                            </a>
+                            <?php endforeach; ?>
+                            <a href="<?php echo $base_url; ?>free-tools" class="mt-1 flex items-center justify-between rounded-lg px-3 py-2.5 bg-gray-50 hover:bg-primary-light text-sm font-semibold text-secondary transition">
+                                All free tools <i class="fa-solid fa-arrow-right text-xs text-primary-dark"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
                 <a href="<?php echo $base_url; ?>blog" class="hover:text-primary transition flex items-center h-full <?php echo ($currentPage == 'blog') ? 'text-primary border-b-2 border-primary' : ''; ?>">Blog</a>
                 <a href="<?php echo $base_url; ?>contact" class="hover:text-primary transition flex items-center h-full <?php echo ($currentPage == 'contact') ? 'text-primary border-b-2 border-primary' : ''; ?>">Contact</a>
             </nav>
@@ -361,6 +391,12 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
                 <a href="<?php echo $base_url; ?>" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Home</a>
                 <a href="<?php echo $base_url; ?>services" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Services</a>
                 <a href="<?php echo $base_url; ?>about" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">About Us</a>
+                <a href="<?php echo $base_url; ?>free-tools" class="flex items-center justify-between px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Free Tools <span class="text-[10px] font-bold uppercase tracking-wider bg-primary-light text-primary-dark rounded-full px-2 py-0.5">Free</span></a>
+                <div class="grid grid-cols-2 gap-1 pl-3 pb-1">
+                    <?php foreach (array_slice($__navTools, 0, 4) as $__t): ?>
+                    <a href="<?php echo $base_url, $__t[0]; ?>" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-50 hover:text-primary"><i class="fa-solid <?php echo $__t[1]; ?> text-primary text-xs w-4 text-center"></i><?php echo e($__t[2]); ?></a>
+                    <?php endforeach; ?>
+                </div>
                 <a href="<?php echo $base_url; ?>blog" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Blog</a>
                 <a href="<?php echo $base_url; ?>contact" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Contact</a>
             </div>
