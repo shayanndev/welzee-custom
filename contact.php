@@ -200,31 +200,31 @@ include __DIR__ . '/includes/header.php';
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">First Name <span class="text-red-500">*</span></label>
-                        <input type="text" name="first_name" required maxlength="100" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2" for="cf_first_name">First Name <span class="text-red-600">*</span></label>
+                        <input type="text" name="first_name" id="cf_first_name" required maxlength="100" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Last Name</label>
-                        <input type="text" name="last_name" maxlength="100" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2" for="cf_last_name">Last Name</label>
+                        <input type="text" name="last_name" id="cf_last_name" maxlength="100" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Email Address <span class="text-red-500">*</span></label>
-                        <input type="email" name="email" required maxlength="150" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2" for="cf_email">Email Address <span class="text-red-600">*</span></label>
+                        <input type="email" name="email" id="cf_email" required maxlength="150" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
                     </div>
                     <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Phone / WhatsApp</label>
-                        <input type="tel" name="phone" maxlength="50" placeholder="+92 300 1234567" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2" for="cf_phone">Phone / WhatsApp</label>
+                        <input type="tel" name="phone" id="cf_phone" maxlength="50" placeholder="+92 300 1234567" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
                     </div>
                 </div>
                 <div class="mb-6">
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Subject / Inquiry Type</label>
-                    <input type="text" name="subject" maxlength="200" placeholder="e.g. 50 Custom Polos for Corporate Event" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2" for="cf_subject">Subject / Inquiry Type</label>
+                    <input type="text" name="subject" id="cf_subject" maxlength="200" placeholder="e.g. 50 Custom Polos for Corporate Event" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm">
                 </div>
                 <div class="mb-8">
-                    <label class="block text-sm font-semibold text-gray-700 mb-2">Message & Project Details <span class="text-red-500">*</span></label>
-                    <textarea name="message" required rows="5" maxlength="3000" placeholder="Tell us about your apparel requirements, estimated quantities, and desired timeline..." class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm"></textarea>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2" for="cf_message">Message & Project Details <span class="text-red-600">*</span></label>
+                    <textarea name="message" id="cf_message" required rows="5" maxlength="3000" placeholder="Tell us about your apparel requirements, estimated quantities, and desired timeline..." class="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition bg-gray-50 text-sm"></textarea>
                 </div>
                 <button type="submit" class="w-full bg-secondary hover:bg-black text-white font-bold py-4 rounded-xl transition shadow-md flex justify-center items-center gap-2 text-base">
                     <i class="fa-solid fa-paper-plane text-primary"></i> Send Message

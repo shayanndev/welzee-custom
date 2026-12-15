@@ -26,13 +26,13 @@ if (!isset($base_url)) {
                     guaranteed to leave an impression.
                 </p>
                 <div class="flex gap-4">
-                    <a href="https://www.facebook.com/welzeeleather"
+                    <a href="https://www.facebook.com/welzeeleather" aria-label="Welzee on Facebook" rel="noopener"
                         class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i
                             class="fa-brands fa-facebook-f"></i></a>
-                    <a href="https://www.instagram.com/welzeeleather.pk"
+                    <a href="https://www.instagram.com/welzeeleather.pk" aria-label="Welzee on Instagram" rel="noopener"
                         class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i
                             class="fa-brands fa-instagram"></i></a>
-                    <a href="https://www.pinterest.com/welzeeleather"
+                    <a href="https://www.pinterest.com/welzeeleather" aria-label="Welzee on Pinterest" rel="noopener"
                         class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i
                             class="fa-brands fa-pinterest"></i></a>
                     <!-- <a href="#" class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i class="fa-brands fa-linkedin-in"></i></a> -->
@@ -41,9 +41,9 @@ if (!isset($base_url)) {
 
             <!-- Quick Links Column -->
             <div>
-                <h4
+                <h2
                     class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
-                    Quick Links</h4>
+                    Quick Links</h2>
                 <ul class="space-y-3 text-sm">
                     <li><a href="<?php echo $base_url; ?>"
                             class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
@@ -65,9 +65,9 @@ if (!isset($base_url)) {
 
             <!-- Customer Service Column -->
             <div>
-                <h4
+                <h2
                     class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
-                    Support</h4>
+                    Support</h2>
                 <ul class="space-y-3 text-sm">
                     <li><a href="<?php echo $base_url; ?>faq"
                             class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
@@ -91,9 +91,9 @@ if (!isset($base_url)) {
 
             <!-- Contact & Payment Column -->
             <div>
-                <h4
+                <h2
                     class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
-                    Get In Touch</h4>
+                    Get In Touch</h2>
                 <ul class="space-y-4 text-sm mb-6">
                     <li class="flex items-center gap-4">
                         <div class="w-6 flex justify-center"><i class="fa-solid fa-phone text-primary text-lg"></i>
@@ -110,7 +110,7 @@ if (!isset($base_url)) {
                 </ul>
 
                 <div class="mt-6">
-                    <h5 class="text-xs uppercase tracking-wider text-gray-500 font-bold mb-3">Secure Payments</h5>
+                    <h3 class="text-xs uppercase tracking-wider text-gray-400 font-bold mb-3">Secure Payments</h3>
                     <div class="flex flex-wrap items-center gap-2.5 text-2xl text-gray-400">
                         <!-- Easypaisa -->
                         <span
@@ -150,7 +150,7 @@ if (!isset($base_url)) {
         </div>
 
         <div
-            class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500">
+            class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-400">
             <p>&copy; <?php echo date('Y'); ?> Welzee Embroidery & Print. All rights reserved.</p>
             <div class="mt-4 md:mt-0 flex gap-4">
                 <a href="<?php echo $base_url; ?>privacy" class="hover:text-white transition">Privacy</a>
@@ -164,7 +164,7 @@ if (!isset($base_url)) {
 
 <!-- Analytics consent bar (choice saved in localStorage 'welzee_consent') -->
 <div id="consentBar" class="hidden fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-sm z-[9999] bg-white text-gray-700 text-sm rounded-xl shadow-2xl border border-gray-200 p-4" role="dialog" aria-live="polite" aria-label="Cookie choices">
-    <p class="leading-snug">We use Google Analytics cookies to see which pages help visitors. No advertising cookies. <a href="<?php echo $base_url; ?>privacy#analytics" class="text-primary-dark font-semibold underline">Privacy</a></p>
+    <p class="leading-snug">We use Google Analytics cookies to see which pages help visitors. No advertising cookies. <a href="<?php echo $base_url; ?>privacy#analytics" class="text-secondary font-semibold underline">Privacy</a></p>
     <div class="mt-3 flex gap-2 justify-end">
         <button type="button" onclick="welzeeConsent.set('denied')" class="px-4 py-2 rounded-lg border border-gray-300 font-semibold hover:bg-gray-50">Decline</button>
         <button type="button" onclick="welzeeConsent.set('granted')" class="px-4 py-2 rounded-lg bg-secondary text-white font-semibold hover:bg-secondary-light">Accept</button>

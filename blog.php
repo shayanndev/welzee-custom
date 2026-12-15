@@ -40,14 +40,14 @@ include __DIR__ . '/includes/header.php';
         ?>
         <article class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition duration-300 group flex flex-col">
             <div class="aspect-w-16 aspect-h-10 bg-gray-200 overflow-hidden relative">
-                <a href="<?php echo $base_url; ?>blog/<?php echo urlencode($post['slug']); ?>" class="absolute inset-0 z-10 w-full h-full"></a>
+                <a href="<?php echo $base_url; ?>blog/<?php echo urlencode($post['slug']); ?>" class="absolute inset-0 z-10 w-full h-full" aria-label="<?php echo htmlspecialchars($post['title']); ?>"></a>
                 <img src="<?php echo htmlspecialchars($imgSrc); ?>" alt="<?php echo htmlspecialchars($post['title']); ?>" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
             </div>
             <div class="p-6 flex-grow flex flex-col">
                 <div class="flex items-center gap-4 text-xs font-semibold text-primary uppercase tracking-wider mb-3">
                     <span><?php echo htmlspecialchars($post['category']); ?></span>
                     <span class="w-1 h-1 rounded-full bg-gray-300"></span>
-                    <span class="text-gray-400"><?php echo date('M j, Y', strtotime($post['created_at'])); ?></span>
+                    <span class="text-gray-500"><?php echo date('M j, Y', strtotime($post['created_at'])); ?></span>
                 </div>
                 <h2 class="text-xl font-bold text-secondary mb-3 group-hover:text-primary transition leading-tight relative">
                     <a href="<?php echo $base_url; ?>blog/<?php echo urlencode($post['slug']); ?>"><?php echo htmlspecialchars($post['title']); ?></a>

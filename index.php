@@ -9,12 +9,22 @@ include __DIR__ . '/includes/header.php';
 <section class="relative bg-secondary text-white border-b-4 border-primary">
     <!-- HTML5 Video Background -->
     <div class="absolute inset-0 overflow-hidden bg-secondary-dark">
-        <video autoplay loop muted playsinline
-            class="w-full h-full object-cover opacity-60 mix-blend-screen pointer-events-none">
-            <source src="assets/images/bannerVideo.mp4" type="video/mp4">
-            <!-- Fallback text if video fails -->
-            Your browser does not support the video tag.
-        </video>
+        <video id="heroVideo" loop muted playsinline preload="none" aria-hidden="true"
+            data-src-sm="assets/images/banner-hero-640.mp4" data-src-lg="assets/images/banner-hero-1280.mp4"
+            class="w-full h-full object-cover opacity-60 mix-blend-screen pointer-events-none"></video>
+        <script>
+            // Start the background video only after the page has loaded (keeps it out of the first paint).
+            // Small file on phones; no video for reduced-motion or data-saver visitors.
+            window.addEventListener('load', function () {
+                var v = document.getElementById('heroVideo');
+                if (!v) return;
+                var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var save = navigator.connection && navigator.connection.saveData;
+                if (reduce || save) return;
+                v.src = window.innerWidth < 768 ? v.dataset.srcSm : v.dataset.srcLg;
+                var p = v.play(); if (p && p.catch) p.catch(function () {});
+            });
+        </script>
         <!-- Optional overlay gradient for better text readability -->
         <div class="absolute inset-0 bg-gradient-to-r from-secondary/80 to-secondary/30"></div>
     </div>
@@ -57,6 +67,7 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Features Row -->
 <section class="py-16 bg-white border-b border-gray-100">
+    <h2 class="sr-only">Why choose Welzee</h2>
     <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div
@@ -196,7 +207,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </a>
         </div>
-        <p class="text-xs text-gray-400 mt-6 text-center">Indicative starting prices for customized blanks. Final quotes depend on order volume, stitch density, and printing specifications.</p>
+        <p class="text-xs text-gray-500 mt-6 text-center">Indicative starting prices for customized blanks. Final quotes depend on order volume, stitch density, and printing specifications.</p>
         <div class="mt-16 text-center">
             <a href="<?php echo welzee_customizer_href(); ?>"
                 class="inline-flex items-center gap-2 text-secondary font-bold hover:text-primary transition group border-b-2 border-transparent hover:border-primary pb-1 text-lg">

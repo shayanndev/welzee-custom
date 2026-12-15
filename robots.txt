@@ -7,6 +7,8 @@ Disallow: /config/
 Disallow: /includes/
 Disallow: /PHPMailer/
 Disallow: /uploads/
+Disallow: /wp-admin/
+Disallow: /wp-login.php
 Disallow: /404
 Disallow: /500
 
@@ -29,5 +31,7 @@ Disallow: /config/
 Disallow: /includes/
 Disallow: /PHPMailer/
 Disallow: /uploads/
+Disallow: /wp-admin/
+Disallow: /wp-login.php
 
 Sitemap: https://welzee.com/sitemap.xml
