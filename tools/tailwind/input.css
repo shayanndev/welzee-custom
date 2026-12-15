@@ -1,3 +1,40 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ------------------------------------------------------------------
+   Readable brand green (accessibility contrast)
+   The bright brand green (#22c55e) stays for the logo, decoration and
+   anything on dark backgrounds. Green TEXT on light backgrounds and green
+   BUTTONS with white text use a deeper green from the same family.
+   ------------------------------------------------------------------ */
+:root { --color-primary-ink: #15803d; --color-primary-ink-hover: #166534; }
+
+/* Green text on light backgrounds */
+.text-primary,
+.hover\:text-primary:hover,
+.group:hover .group-hover\:text-primary,
+.text-brand-500, .text-brand-600, .text-brand-700,
+.hover\:text-brand-600:hover,
+.peer:checked ~ .peer-checked\:text-brand-600,
+.peer:checked ~ .peer-checked\:text-brand-700,
+.text-primary-dark { color: var(--color-primary-ink); }
+
+/* ...but keep the bright green on dark areas (header strip, hero, dark sections, footer) */
+:is(.bg-secondary, .bg-secondary-dark, .bg-secondary-light, .bg-gray-900, .bg-gray-800, .bg-black, footer) .text-primary,
+:is(.bg-secondary, .bg-secondary-dark, .bg-secondary-light, .bg-gray-900, .bg-gray-800, .bg-black, footer) .hover\:text-primary:hover,
+:is(.bg-secondary, .bg-secondary-dark, .bg-secondary-light, .bg-gray-900, .bg-gray-800, .bg-black, footer) .group:hover .group-hover\:text-primary,
+.bg-secondary.text-primary, .bg-secondary-dark.text-primary { color: var(--color-primary); }
+
+/* ...and a light card inside a dark area goes back to the readable green */
+:is(.bg-secondary, .bg-secondary-dark, .bg-secondary-light, .bg-gray-900, .bg-gray-800, .bg-black, footer) :is(.bg-white, .bg-gray-50, .bg-gray-100) .text-primary { color: var(--color-primary-ink); }
+
+/* Green buttons and button-links with white text (the logo is a div and keeps the bright green) */
+a.bg-primary, button.bg-primary, a.bg-brand-600, button.bg-brand-600, a.bg-brand-500, button.bg-brand-500 { background-color: var(--color-primary-ink); }
+a.bg-primary:hover, button.bg-primary:hover, a.bg-brand-600:hover, button.bg-brand-600:hover,
+a.hover\:bg-primary-dark:hover, button.hover\:bg-primary-dark:hover,
+a.hover\:bg-brand-700:hover, button.hover\:bg-brand-700:hover { background-color: var(--color-primary-ink-hover); }
+
+/* Links inside blog articles */
+.prose-content a { color: var(--color-primary-ink); }
+.prose-content a:hover { color: var(--color-primary-ink-hover); }

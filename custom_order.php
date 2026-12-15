@@ -120,11 +120,11 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- Step 2: Base Color -->
                 <div class="mb-8 border-b pb-6">
-                    <h3
-                        class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex justify-between items-center">
+                    <h2
+                        class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex justify-between items-center">
                         2. Garment Color
                         <span class="text-xs font-normal text-gray-500 normal-case" id="currentColorLabel">White</span>
-                    </h3>
+                    </h2>
                     <div class="flex flex-wrap gap-3">
                         <button onclick="canvasManager.setProductColor('#ffffff', 'White')" aria-label="White" title="White"
                             class="w-8 h-8 rounded-full shadow-sm border border-gray-300 bg-white ring-2 ring-offset-2 ring-brand-500 transition color-btn"></button>
