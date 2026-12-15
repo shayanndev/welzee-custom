@@ -76,6 +76,7 @@ class OrderState {
         this.initSizes();
         this.bindCurrencyEvents();
         this.bindLogoUpload();
+        this.importPendingLogo();
         this.initRail();
         this.renderLayers();
     }
@@ -367,6 +368,36 @@ class OrderState {
         input.addEventListener('dragenter', () => dropzone && dropzone.classList.add('bg-brand-50', 'border-brand-300'));
         input.addEventListener('dragleave', () => dropzone && dropzone.classList.remove('bg-brand-50', 'border-brand-300'));
         input.addEventListener('drop', () => dropzone && dropzone.classList.remove('bg-brand-50', 'border-brand-300'));
+    }
+
+    /**
+     * Free tools (e.g. the monogram maker) can hand over a PNG design: they save it in
+     * localStorage 'welzee_import_logo' and open this page with ?import=1. Used once, then removed.
+     */
+    importPendingLogo() {
+        try {
+            if (!/[?&]import=1(&|$)/.test(window.location.search)) return;
+            const raw = localStorage.getItem('welzee_import_logo');
+            localStorage.removeItem('welzee_import_logo');
+            if (!raw) return;
+            const item = JSON.parse(raw);
+            if (!item || typeof item.data !== 'string' || !/^data:image\/png;base64,/.test(item.data)) return;
+            if (Date.now() - (item.t || 0) > 30 * 60 * 1000) return;   // stale hand-over: ignore
+            const name = String(item.name || 'design.png').replace(/[^\w.\-]+/g, '-').slice(0, 60);
+            fetch(item.data).then((r) => r.blob())
+                .then((blob) => {
+                    const file = new File([blob], name, { type: 'image/png' });
+                    // The 3D view first shows its starting garment, then switches to the requested one:
+                    // wait for the right garment so the design lands on it (give up waiting after ~20 s).
+                    const add = (tries) => {
+                        const pm = this.placement;
+                        if ((pm && pm.productId === this.currentProduct) || tries <= 0) { this.addLogoFile(file); return; }
+                        setTimeout(() => add(tries - 1), 250);
+                    };
+                    this.whenReady(() => add(80));
+                })
+                .catch(() => { /* ignore */ });
+        } catch (e) { /* storage blocked or bad data: ignore */ }
     }
 
     addLogoFile(file) {

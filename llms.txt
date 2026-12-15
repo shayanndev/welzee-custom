@@ -44,7 +44,7 @@
 - [Logo to one colour](https://welzee.com/logo-to-one-color): single-colour logo PNG for tone-on-tone embroidery
 - [Image DPI checker](https://welzee.com/image-dpi-checker): is an image sharp enough at a given print size
 - [Print size calculator](https://welzee.com/print-size-calculator): pixels to cm/inches and back
-- [Remove white background](https://welzee.com/remove-white-background): transparent PNG from a logo on a plain background
+- [Background remover](https://welzee.com/background-remover): AI background removal for photos plus a logo/plain-colour mode, transparent PNG
 - [Image compressor](https://welzee.com/image-compressor), [image converter](https://welzee.com/image-converter), [image resizer](https://welzee.com/image-resizer)
 - All browser tools run on the visitor's device; files are not uploaded.
 

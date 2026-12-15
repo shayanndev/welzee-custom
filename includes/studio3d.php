@@ -441,7 +441,7 @@ $studio = array_merge([
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <?php if (!empty($studio['defaults'])): ?><script>window.STUDIO_DEFAULTS = <?php echo json_encode($studio['defaults'], JSON_UNESCAPED_SLASHES); ?>;</script><?php endif; ?>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.3.0"></script>
+<script src="assets/js/3d/order-state.js?v=2.4.1"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
 <script src="assets/js/3d/api-3d.js?v=1.3.0"></script>
 

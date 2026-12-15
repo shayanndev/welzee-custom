@@ -1,0 +1,13 @@
+# assets/models/ai/.htaccess: AI model files for the free browser tools (never change in place: new file name for a new model)
+<IfModule mod_mime.c>
+    AddType application/octet-stream .onnx
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType application/octet-stream "access plus 1 year"
+</IfModule>
+<IfModule mod_headers.c>
+    <FilesMatch "\.onnx$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
