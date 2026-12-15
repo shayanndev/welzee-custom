@@ -1,4 +1,5 @@
 <?php
-// remove-white-background.php: free browser tool page (texts in includes/utility_tools.php)
-$toolSlug = 'remove-white-background';
-include __DIR__ . '/includes/utility_page.php';
+// remove-white-background.php: old address of the background remover (Dec 2026). Permanent redirect, keep it.
+require_once __DIR__ . '/config/bootstrap.php';
+header('Location: ' . app_base_url() . 'background-remover', true, 301);
+exit;
