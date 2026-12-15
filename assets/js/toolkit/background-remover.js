@@ -66,7 +66,7 @@
 
     function getWorker() {
         if (!worker) {
-            worker = new Worker(scriptBase + 'bg-ai-worker.js');
+            worker = new Worker(scriptBase + 'bg-ai-worker.js?v=' + ($('rbWork').dataset.workerV || '1'));   // version: never use an old cached copy
             worker.onmessage = onWorker;
             worker.onerror = () => {
                 worker = null; warmed = false;   // try again with the next photo

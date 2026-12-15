@@ -1,7 +1,7 @@
 <?php // UI: Background remover (script: assets/js/toolkit/background-remover.js, AI: bg-ai-worker.js) ?>
 <?php $dropHint = 'Photos, products, people or logos. JPG, PNG or WebP. You can also paste with Ctrl+V.'; include __DIR__ . '/_drop.php'; ?>
 
-<div id="rbWork" class="hidden mt-5 grid lg:grid-cols-3 gap-5" data-model="<?php echo $__base; ?>assets/models/ai/u2netp.onnx">
+<div id="rbWork" class="hidden mt-5 grid lg:grid-cols-3 gap-5" data-model="<?php echo $__base; ?>assets/models/ai/u2netp.onnx" data-worker-v="<?php echo (int) @filemtime(__DIR__ . '/../../assets/js/toolkit/bg-ai-worker.js'); ?>">
     <div class="lg:col-span-2">
         <div id="rbStage" class="tk-checker rounded-xl p-3 flex items-center justify-center min-h-[240px] relative">
             <canvas id="rbCanvas" class="tk-preview" aria-label="Preview of your image without background"></canvas>
