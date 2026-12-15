@@ -15,7 +15,7 @@ foreach ($__utools as $t) { $__groupCount[$t['group']] = ($__groupCount[$t['grou
 $__base = app_base_url();
 
 $pageTitle = 'Free Apparel Design, Embroidery & Image Tools | Welzee';
-$pageDescription = 'Free online tools from Welzee: 3D mockup generators, embroidery stitch calculator, monogram maker, logo colour tools, DPI checker, background remover, image compressor and more.';
+$pageDescription = 'Free online tools from Welzee: 3D mockup generators, AI background remover, embroidery stitch calculator, monogram maker, DPI checker, image tools and more.';
 
 $__items = [];
 $__pos = 1;

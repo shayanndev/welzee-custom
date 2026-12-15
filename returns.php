@@ -16,9 +16,9 @@ include __DIR__ . '/includes/header.php';
     <div class="bg-white rounded-2xl p-8 shadow-sm border border-gray-100 space-y-8">
         
         <div class="bg-primary/10 border-l-4 border-primary p-6 rounded-r-xl">
-            <h3 class="text-lg font-bold text-secondary mb-2 flex items-center gap-2">
+            <h2 class="text-lg font-bold text-secondary mb-2 flex items-center gap-2">
                 <i class="fa-solid fa-circle-info text-primary"></i> Policy on Customized Apparel
-            </h3>
+            </h2>
             <p class="text-gray-700 text-sm leading-relaxed">
                 Because our products are permanently customized with your proprietary branding, logo, or artwork, <strong>we cannot accept returns or exchanges for reasons of sizing discrepancies, buyer's remorse, or project cancellations once production is approved.</strong> We provide full digital proofs and dimension specs for your authorization prior to stitching or printing.
             </p>

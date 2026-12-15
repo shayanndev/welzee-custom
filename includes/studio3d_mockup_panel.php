@@ -4,7 +4,7 @@
 ?>
                 <!-- Step 3: Download the mockup -->
                 <div class="studio-step" id="stepMockup">
-                    <h3 class="studio-step-title">3. Download your mockup</h3>
+                    <h2 class="studio-step-title">3. Download your mockup</h2>
                     <div class="grid grid-cols-2 gap-2">
                         <label class="block">
                             <span class="block text-[11px] font-semibold text-gray-600 mb-1">View</span>

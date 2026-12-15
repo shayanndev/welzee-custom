@@ -33,7 +33,7 @@ $studio = array_merge([
     <div id="webglFallbackAlert" class="hidden mb-6 max-w-4xl mx-auto">
         <div class="webgl-fallback-card">
             <i class="fa-solid fa-triangle-exclamation text-3xl text-amber-500 mb-3"></i>
-            <h3 class="text-xl font-bold text-gray-900 mb-2">3D Hardware Acceleration Unavailable</h3>
+            <h2 class="text-xl font-bold text-gray-900 mb-2">3D Hardware Acceleration Unavailable</h2>
             <p class="text-sm text-gray-600 mb-4 max-w-lg mx-auto">Your current browser or device does not have WebGL enabled or has data-saving active. You can use our classic 2D apparel designer with full functionality.</p>
             <a href="<?php echo $base_url; ?>custom_order" class="js-classic-link inline-flex items-center gap-2 px-6 py-3 bg-brand-600 text-white font-bold rounded-xl hover:bg-brand-700 transition">
                 <i class="fa-solid fa-wand-magic-sparkles"></i> Switch to Standard 2D Customizer
@@ -260,7 +260,7 @@ $studio = array_merge([
 
                 <!-- Step 1: Product Selection -->
                 <div class="studio-step" id="stepProduct">
-                    <h3 class="studio-step-title">1. Choose product</h3>
+                    <h2 class="studio-step-title">1. Choose product</h2>
                     <div class="grid grid-cols-4 gap-2" id="productOptions">
                         <button type="button" onclick="canvasManager.setProduct('tshirt', 'assets/images/products/tshirt.png')"
                             class="product-btn border-2 border-brand-500 bg-brand-50 rounded-lg p-2 flex flex-col items-center gap-1.5 transition"
@@ -309,10 +309,10 @@ $studio = array_merge([
 
                 <!-- Step 2: Base Color -->
                 <div class="studio-step" id="stepColor">
-                    <h3 class="studio-step-title flex justify-between items-center">
+                    <h2 class="studio-step-title flex justify-between items-center">
                         2. Garment colour
                         <span class="text-xs font-normal text-gray-500 normal-case tracking-normal" id="currentColorLabel">White</span>
-                    </h3>
+                    </h2>
                     <div class="flex flex-wrap gap-2.5" id="colorOptions">
                         <button type="button" onclick="canvasManager.setProductColor('#ffffff', 'White')" title="White"
                             class="w-8 h-8 rounded-full shadow-sm border border-gray-300 bg-white ring-2 ring-offset-2 ring-brand-500 transition color-btn"></button>
@@ -330,7 +330,7 @@ $studio = array_merge([
                         <!-- Custom Color picker -->
                         <div class="relative w-8 h-8 rounded-full shadow-sm border border-gray-300 overflow-hidden transition color-btn flex items-center justify-center bg-gradient-to-br from-red-500 via-green-500 to-blue-500 cursor-pointer"
                             title="Custom Color">
-                            <input type="color" id="customColorPicker"
+                            <input type="color" id="customColorPicker" aria-label="Choose a custom garment colour"
                                 class="absolute inset-0 w-[200%] h-[200%] top-[-50%] left-[-50%] cursor-pointer opacity-0"
                                 onchange="canvasManager.setCustomColor(this.value)">
                             <i class="fa-solid fa-plus text-white text-xs pointer-events-none drop-shadow-md"></i>
@@ -341,7 +341,7 @@ $studio = array_merge([
 <?php if ($studio['mode'] === 'mockup') include __DIR__ . '/studio3d_mockup_panel.php'; ?>
                 <!-- Step 3: Quantities -->
                 <div class="studio-step">
-                    <h3 class="studio-step-title"><?php echo $studio['mode'] === 'mockup' ? '4. Want it made? Sizes &amp; quantities' : '3. Sizes & quantities'; ?></h3>
+                    <h2 class="studio-step-title"><?php echo $studio['mode'] === 'mockup' ? '4. Want it made? Sizes &amp; quantities' : '3. Sizes & quantities'; ?></h2>
                     <div class="space-y-2" id="quantityContainer">
                         <!-- Populated dynamically by order-state.js -->
                     </div>
@@ -379,13 +379,13 @@ $studio = array_merge([
 <div id="successModal" class="fixed inset-0 bg-gray-900/50 hidden flex items-center justify-center z-50 backdrop-blur-sm">
     <div class="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl transform scale-95 transition-all duration-300 opacity-0 relative"
         id="successModalInner">
-        <button type="button" onclick="document.getElementById('successModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
+        <button type="button" onclick="document.getElementById('successModal').classList.add('hidden')" aria-label="Close" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
             <i class="fa-solid fa-xmark text-xl"></i>
         </button>
         <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <i class="fa-solid fa-check text-2xl text-green-600"></i>
         </div>
-        <h3 class="text-2xl font-bold text-gray-900 mb-2">Enquiry Sent!</h3>
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">Enquiry Sent!</h2>
         <p class="text-gray-500 mb-6">Thank you for your 3D customization request. We have received your order details and 3D preview. Our production team will contact you shortly.</p>
         <button type="button" onclick="location.reload()"
             class="w-full bg-gray-900 text-white font-medium py-2.5 rounded-lg hover:bg-gray-800 transition">Start New Design</button>
@@ -396,8 +396,8 @@ $studio = array_merge([
 <div id="contactModal" class="fixed inset-0 bg-gray-900/50 hidden flex items-center justify-center z-50 backdrop-blur-sm">
     <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
         <div class="flex justify-between items-center mb-6">
-            <h3 class="text-xl font-bold text-gray-900">Your Contact Details</h3>
-            <button type="button" onclick="apiManager.closeContactModal()" class="text-gray-400 hover:text-gray-600">
+            <h2 class="text-xl font-bold text-gray-900">Your Contact Details</h2>
+            <button type="button" onclick="apiManager.closeContactModal()" aria-label="Close" class="text-gray-400 hover:text-gray-600">
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
         </div>
@@ -406,22 +406,22 @@ $studio = array_merge([
         <form id="contactForm" onsubmit="event.preventDefault(); apiManager.processFinalSubmit();">
             <div class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                    <label for="contactName" class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
                     <input type="text" id="contactName" required
                         class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                    <label for="contactEmail" class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
                     <input type="email" id="contactEmail" required
                         class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                    <label for="contactPhone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
                     <input type="tel" id="contactPhone"
                         class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+                    <label for="contactNotes" class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
                     <textarea id="contactNotes" rows="3"
                         class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none placeholder-gray-400"
                         placeholder="Any specific instructions for your 3D customization?"></textarea>

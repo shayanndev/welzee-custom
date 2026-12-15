@@ -39,12 +39,12 @@
 - [Tote bag mockup generator](https://welzee.com/tote-bag-mockup-generator)
 - [Varsity jacket mockup generator](https://welzee.com/varsity-jacket-mockup-generator)
 - [Embroidery stitch count calculator](https://welzee.com/embroidery-stitch-count-calculator): stitch range, size class and machine time from logo size
-- [Monogram maker](https://welzee.com/monogram-maker): classic 3-letter monograms with letter-height check for embroidery
+- [Monogram maker](https://welzee.com/monogram-maker): 1 to 3 letter monograms with 7 fonts, frames (circle, laurel, shield and more) and a second line; shows real size, smallest letter height, stitch and thread estimate for embroidery, and can place the monogram on a 3D garment
 - [Logo colour extractor](https://welzee.com/logo-color-extractor): HEX/RGB codes and likely thread colour count
 - [Logo to one colour](https://welzee.com/logo-to-one-color): single-colour logo PNG for tone-on-tone embroidery
 - [Image DPI checker](https://welzee.com/image-dpi-checker): is an image sharp enough at a given print size
 - [Print size calculator](https://welzee.com/print-size-calculator): pixels to cm/inches and back
-- [Background remover](https://welzee.com/background-remover): AI background removal for photos plus a logo/plain-colour mode, transparent PNG
+- [Background remover](https://welzee.com/background-remover): AI background removal for photos (people, products, animals) plus a logo/plain-colour mode; transparent PNG in about 1 to 2 seconds, nothing uploaded
 - [Image compressor](https://welzee.com/image-compressor), [image converter](https://welzee.com/image-converter), [image resizer](https://welzee.com/image-resizer)
 - All browser tools run on the visitor's device; files are not uploaded.
 

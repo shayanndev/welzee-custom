@@ -1,7 +1,7 @@
 <?php
 // shipping.php
 $pageTitle = 'Shipping Policy | Pakistan & International Delivery | Welzee';
-$pageDescription = 'Transparent shipping terms for Welzee. Products are manufactured and dispatched from Pakistan with fast nationwide couriers and tracked international shipping to the USA.';
+$pageDescription = 'Welzee shipping terms: made and dispatched from Pakistan, with fast nationwide couriers and tracked international shipping to the USA.';
 include __DIR__ . '/includes/header.php';
 ?>
 
