@@ -16,7 +16,7 @@
     let mode = 'ai';
     let timer = 0;
     let aiSoft = null;          // Float32Array(work w*h) refined mask 0..1, cached per image
-    let aiJob = 0, worker = null;
+    let aiJob = 0, worker = null, aiPending = false;
 
     const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
     const parseHex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
@@ -68,13 +68,26 @@
         if (!worker) {
             worker = new Worker(scriptBase + 'bg-ai-worker.js');
             worker.onmessage = onWorker;
-            worker.onerror = () => failAi('The AI could not start in this browser.');
+            worker.onerror = () => {
+                worker = null; warmed = false;   // try again with the next photo
+                if (aiPending) failAi('The AI could not start in this browser.');
+            };
         }
         return worker;
     }
 
+    /** Start downloading the AI as soon as the visitor shows interest, so it is ready when the photo arrives. */
+    let warmed = false;
+    function warmAi() {
+        if (warmed || mode !== 'ai') return;
+        warmed = true;
+        try { getWorker().postMessage({ warm: true, model: $('rbWork').dataset.model }); } catch (e) { /* runAi reports */ }
+    }
+
     function runAi() {
         if (aiSoft) { applyAi(); return; }
+        warmed = true;
+        aiPending = true;
         const job = ++aiJob;
         const small = WTK.toCanvas(srcCanvas, AI_SIZE, AI_SIZE);
         const pixels = small.getContext('2d').getImageData(0, 0, AI_SIZE, AI_SIZE).data;
@@ -86,10 +99,13 @@
 
     function onWorker(e) {
         const m = e.data;
+        if (m.type === 'ready') return;
+        if (!aiPending) return;   // pre-load messages while no photo is waiting
         if (m.type === 'progress') { busy('Loading the AI (about 5 MB, only the first time)...', m.p); return; }
         if (m.type === 'running') { busy('Finding the subject...', 1); return; }
         if (m.type === 'error') { failAi(m.message); return; }
         if (m.type === 'done' && m.id === aiJob) {
+            aiPending = false;
             const t0 = performance.now();
             aiSoft = refine(m.mask);
             busy('');
@@ -99,6 +115,7 @@
     }
 
     function failAi(msg) {
+        aiPending = false;
         busy('');
         WTK.say($('tkMsg'), 'The automatic mode could not run (' + msg + '). Check your internet connection and try again, or use "Logo / colour" mode.', 'error');
     }
@@ -302,5 +319,8 @@
         WTK.track('tool_download', { tool: 'background_remover', mode });
     });
     WTK.bindDrop($('tkDrop'), $('tkFile'), onFiles);
+    ['pointerenter', 'pointerdown', 'touchstart', 'focusin', 'dragenter'].forEach((t) =>
+        $('tkDrop').addEventListener(t, warmAi, { passive: true, once: true }));
+    document.addEventListener('paste', warmAi, { once: true });
     setMode('ai');
 })();

@@ -1,0 +1,9 @@
+# assets/js/toolkit/.htaccess
+# The background remover page is cross-origin isolated (multi-threaded AI).
+# Its Web Worker script must send the same policy, or the browser refuses to start it.
+<IfModule mod_headers.c>
+    <Files "bg-ai-worker.js">
+        Header set Cross-Origin-Embedder-Policy "credentialless"
+        Header set Cross-Origin-Opener-Policy "same-origin"
+    </Files>
+</IfModule>
