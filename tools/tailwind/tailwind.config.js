@@ -10,6 +10,7 @@ module.exports = {
     '../../api/**/*.php',
     '../../assets/js/*.js',
     '../../assets/js/3d/*.js',
+    '../../assets/js/toolkit/*.js',
     './content/**/*.html',
   ],
   theme: {

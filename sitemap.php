@@ -35,6 +35,10 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
     foreach (array_keys(require __DIR__ . '/includes/tool_pages.php') as $__slug) {
         $static_pages[$__slug] = ['priority' => '0.8', 'changefreq' => 'monthly', 'file' => 'includes/tool_pages.php'];
     }
+    // Free browser tools (one entry per tool in includes/utility_tools.php)
+    foreach (array_keys(require __DIR__ . '/includes/utility_tools.php') as $__slug) {
+        $static_pages[$__slug] = ['priority' => '0.7', 'changefreq' => 'monthly', 'file' => 'includes/utility_tools.php'];
+    }
 
     // Output static pages
     foreach ($static_pages as $path => $info) {
