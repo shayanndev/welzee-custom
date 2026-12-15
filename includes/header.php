@@ -78,6 +78,25 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
     <link rel="icon" type="image/png" sizes="16x16" href="<?php echo $base_url; ?>assets/images/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="<?php echo $base_url; ?>apple-touch-icon.png">
 
+    <?php
+    // Google Analytics 4 (live site only). Consent mode: EEA/UK/CH visitors are not measured until they
+    // accept; elsewhere measurement is on unless the visitor declines. Ad storage stays off everywhere.
+    $__gaId = 'G-2H6VZFQW8W';
+    $__gaOn = in_array(strtolower($_SERVER['HTTP_HOST'] ?? ''), ['welzee.com', 'www.welzee.com'], true);
+    ?>
+    <?php if ($__gaOn): ?>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+        gtag('consent', 'default', { analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] });
+        try { var __c = localStorage.getItem('welzee_consent'); if (__c === 'granted' || __c === 'denied') gtag('consent', 'update', { analytics_storage: __c }); } catch (e) {}
+        gtag('js', new Date());
+        gtag('config', '<?php echo $__gaId; ?>');
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=<?php echo $__gaId; ?>"></script>
+    <?php endif; ?>
+
     <!-- Schema.org JSON-LD Structured Data -->
     <script type="application/ld+json">
     {
@@ -87,7 +106,23 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
           "@type": "Organization",
           "@id": "https://welzee.com/#organization",
           "name": "Welzee",
+          "alternateName": "Welzee Embroidery & Print",
+          "description": "Custom embroidery, garment printing and logo digitizing for T-shirts, polo shirts, hoodies, caps and more. Made in Karachi, Pakistan; shipped across Pakistan and to the United States.",
           "url": "https://welzee.com/",
+          "sameAs": [
+            "https://www.facebook.com/welzeeleather",
+            "https://www.instagram.com/welzeeleather.pk",
+            "https://www.pinterest.com/welzeeleather"
+          ],
+          "knowsAbout": ["Custom embroidery", "Embroidery digitizing", "DTG printing", "DTF printing", "Screen printing", "Custom apparel", "Corporate uniforms"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer service",
+            "email": "info@welzee.com",
+            "telephone": "+92 320 5993161",
+            "availableLanguage": ["English", "Urdu"],
+            "areaServed": ["PK", "US"]
+          },
           "logo": {
             "@type": "ImageObject",
             "@id": "https://welzee.com/#logo",
@@ -98,6 +133,7 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
           "telephone": "+92 320 5993161",
           "address": {
             "@type": "PostalAddress",
+            "addressLocality": "Karachi",
             "addressCountry": "PK"
           },
           "areaServed": [
@@ -123,8 +159,15 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
     </script>
     <?php endif; ?>
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <?php
+    // Tailwind: prebuilt file (tools/tailwind, `npm run build`). On localhost only, ?tw=cdn loads the
+    // old CDN script so the two can be compared side by side.
+    $__twCdn = (($_GET['tw'] ?? '') === 'cdn') && in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1'], true);
+    $__twFile = __DIR__ . '/../assets/css/tailwind.css';
+    ?>
+    <?php if ($__twCdn): ?>
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <?php endif; ?>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <!-- FontAwesome -->
@@ -150,6 +193,7 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
         }
     </style>
 
+    <?php if ($__twCdn): ?>
     <!-- Dynamic Tailwind config based on CSS Variables with fallbacks -->
     <script>
         tailwind.config = {
@@ -175,9 +219,15 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
             }
         }
     </script>
+    <?php endif; ?>
     
     <!-- Extra head elements explicitly passed from the invoking page -->
     <?php if (isset($extraHead)) echo $extraHead; ?>
+
+    <?php if (!$__twCdn): ?>
+    <!-- Tailwind CSS (prebuilt; placed last in the styles, like the old CDN script) -->
+    <link rel="stylesheet" href="<?php echo $base_url; ?>assets/css/tailwind.css?v=<?php echo is_file($__twFile) ? filemtime($__twFile) : '1'; ?>">
+    <?php endif; ?>
 
     <!-- Global Currency State & Locater -->
     <script>

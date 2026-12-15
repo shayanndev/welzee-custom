@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apparel &amp; Embroidery Insights Blog | Welzee</title>
+    <meta name="description" content="Read expert textile finishing articles, embroidery digitizing tips, DTG printing guides, and corporate uniform branding advice from the Welzee team.">
+        <link rel="canonical" href="https://welzee.com/blog">
+    
+    <!-- Open Graph / Social Media -->
+    <meta property="og:site_name" content="Welzee">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Apparel &amp; Embroidery Insights Blog | Welzee">
+    <meta property="og:description" content="Read expert textile finishing articles, embroidery digitizing tips, DTG printing guides, and corporate uniform branding advice from the Welzee team.">
+        <meta property="og:url" content="https://welzee.com/blog">
+        <meta property="og:image" content="https://welzee.com/assets/images/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Apparel &amp; Embroidery Insights Blog | Welzee">
+    <meta name="twitter:description" content="Read expert textile finishing articles, embroidery digitizing tips, DTG printing guides, and corporate uniform branding advice from the Welzee team.">
+    <meta name="twitter:image" content="https://welzee.com/assets/images/og-image.jpg">
+
+    <!-- Multi-size Favicons & Touch Icons -->
+    <link rel="icon" type="image/x-icon" href="https://welzee.com/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://welzee.com/assets/images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="https://welzee.com/assets/images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://welzee.com/apple-touch-icon.png">
+
+    <!-- Schema.org JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://welzee.com/#organization",
+          "name": "Welzee",
+          "url": "https://welzee.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "@id": "https://welzee.com/#logo",
+            "url": "https://welzee.com/assets/images/favicon.png",
+            "caption": "Welzee"
+          },
+          "email": "info@welzee.com",
+          "telephone": "+92 320 5993161",
+          "address": {
+            "@type": "PostalAddress",
+            "addressCountry": "PK"
+          },
+          "areaServed": [
+            { "@type": "Country", "name": "Pakistan" },
+            { "@type": "Country", "name": "United States" }
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://welzee.com/#website",
+          "url": "https://welzee.com/",
+          "name": "Welzee",
+          "description": "Custom embroidery and garment printing in Pakistan and USA",
+          "publisher": { "@id": "https://welzee.com/#organization" },
+          "inLanguage": "en"
+        }
+      ]
+    }
+    </script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Theme CSS -->
+    <link rel="stylesheet" href="https://welzee.com/assets/css/style.css">
+    
+    <!-- CSS Theme Variables & Fallbacks -->
+    <style>
+        :root {
+            --color-primary: #22c55e;
+            --color-primary-dark: #16a34a;
+            --color-primary-light: #dcfce7;
+            --color-secondary: #0f172a;
+            --color-secondary-light: #1e293b;
+            --color-secondary-dark: #090d16;
+            --bg-body: #f8fafc;
+            --bg-white: #ffffff;
+        }
+        body {
+            background-color: var(--bg-body);
+        }
+    </style>
+
+    <!-- Dynamic Tailwind config based on CSS Variables with fallbacks -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        primary: 'var(--color-primary, #22c55e)',
+                        'primary-dark': 'var(--color-primary-dark, #16a34a)',
+                        'primary-light': 'var(--color-primary-light, #dcfce7)',
+                        secondary: 'var(--color-secondary, #0f172a)',
+                        'secondary-light': 'var(--color-secondary-light, #1e293b)',
+                        'secondary-dark': 'var(--color-secondary-dark, #090d16)',
+                        brand: {
+                            50: 'var(--color-primary-light, #dcfce7)',
+                            100: 'var(--color-primary-light, #dcfce7)',
+                            500: 'var(--color-primary, #22c55e)',
+                            600: 'var(--color-primary-dark, #16a34a)',
+                            700: 'var(--color-primary-dark, #16a34a)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Extra head elements explicitly passed from the invoking page -->
+    
+    <!-- Global Currency State & Locater -->
+    <script>
+        window.Welzee = window.Welzee || {};
+        window.Eilotu = window.Welzee; // Compatibility alias
+        
+        function initializeCurrency() {
+            // 1. Check explicit URL parameter (?currency=PKR or ?currency=USD) - essential for GMC landing pages
+            const urlParams = new URLSearchParams(window.location.search);
+            const queryCur = (urlParams.get('currency') || urlParams.get('cur') || '').toUpperCase();
+            
+            let selectedCurrency = null;
+            if (queryCur === 'PKR' || queryCur === 'USD') {
+                selectedCurrency = queryCur;
+                try { localStorage.setItem('welzee_currency', selectedCurrency); } catch(e){}
+            }
+            
+            // 2. Check saved user preference
+            if (!selectedCurrency) {
+                try { selectedCurrency = localStorage.getItem('welzee_currency'); } catch(e){}
+            }
+            
+            // 3. Fallback based on timezone (instant, offline, reliable)
+            if (!selectedCurrency || (selectedCurrency !== 'PKR' && selectedCurrency !== 'USD')) {
+                try {
+                    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                    selectedCurrency = (tz.includes('Karachi') || tz.includes('Pakistan')) ? 'PKR' : 'USD';
+                } catch (e) {
+                    selectedCurrency = 'PKR';
+                }
+                try { localStorage.setItem('welzee_currency', selectedCurrency); } catch(e){}
+            }
+            
+            // Set global state
+            window.Welzee.currency = selectedCurrency;
+            window.Welzee.exchangeRate = 280; // Configurable indicative rate: 1 USD ~ 280 PKR
+            
+            // Update UI selector if present
+            const selector = document.getElementById('currencySelector');
+            if (selector) selector.value = selectedCurrency;
+
+            document.dispatchEvent(new Event('CurrencyReady'));
+        }
+
+        function changeCurrency(newCurrency) {
+            try { localStorage.setItem('welzee_currency', newCurrency); } catch(e){}
+            window.Welzee.currency = newCurrency;
+            document.dispatchEvent(new Event('CurrencyChanged'));
+        }
+
+        // Initialize immediately
+        initializeCurrency();
+    </script>
+</head>
+<body class="text-gray-800 antialiased min-h-screen flex flex-col bg-gray-50">
+
+    <!-- Topbar (Contact / Info Strip) -->
+    <div class="bg-secondary text-gray-300 text-xs py-2 px-4 sm:px-6 lg:px-8 flex justify-between items-center border-b border-white/10 z-50 relative">
+        <div class="flex items-center gap-4">
+            <span class="hidden sm:inline-block"><i class="fa-solid fa-location-dot text-primary mr-1"></i> Dispatched from Pakistan &bull; Nationwide & USA Delivery</span>
+            <span class="inline-block sm:hidden"><i class="fa-solid fa-location-dot text-primary mr-1"></i> Dispatched from Pakistan</span>
+        </div>
+        <div class="flex items-center gap-4 font-medium">
+            <!-- Currency Switcher -->
+            <div class="flex items-center border-r border-gray-600 pr-4">
+                <i class="fa-solid fa-earth-americas text-primary mr-2"></i>
+                <select id="currencySelector" onchange="changeCurrency(this.value)" class="bg-transparent text-gray-300 font-bold focus:outline-none cursor-pointer hover:text-white transition">
+                    <option value="PKR" class="text-secondary">PKR (Rs)</option>
+                    <option value="USD" class="text-secondary">USD ($)</option>
+                </select>
+            </div>
+            <a href="tel:+923205993161" class="hover:text-primary transition"><i class="fa-solid fa-phone mr-1"></i> +92 320 5993161</a>
+        </div>
+    </div>
+
+    <!-- Main Header / Navbar -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <!-- Logo area -->
+            <a href="https://welzee.com/" class="flex items-center gap-3 group w-1/4">
+                <div class="w-12 h-12 bg-primary text-white flex justify-center items-center rounded-xl shadow-lg shadow-primary/30 group-hover:bg-primary-dark transition duration-300">
+                    <i class="fa-solid fa-shirt text-2xl"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-extrabold text-3xl tracking-tighter text-secondary leading-none">Welzee</span>
+                    <span class="text-[10px] text-gray-500 font-bold tracking-widest uppercase mt-1">Embroidery & Print</span>
+                </div>
+            </a>
+            
+            <!-- Desktop Navigation (Centered) -->
+            <nav class="hidden lg:flex flex-grow justify-center items-center gap-8 text-[15px] font-semibold text-secondary relative h-full">
+                <a href="https://welzee.com/" class="hover:text-primary transition flex items-center h-full ">Home</a>
+                <a href="https://welzee.com/services" class="hover:text-primary transition flex items-center h-full ">Services</a>
+                <a href="https://welzee.com/about" class="hover:text-primary transition flex items-center h-full ">About Us</a>
+                <a href="https://welzee.com/blog" class="hover:text-primary transition flex items-center h-full text-primary border-b-2 border-primary">Blog</a>
+                <a href="https://welzee.com/contact" class="hover:text-primary transition flex items-center h-full ">Contact</a>
+            </nav>
+
+            <!-- Call to Action Container -->
+            <div class="hidden lg:flex items-center justify-end w-1/4">
+                <a href="https://welzee.com/custom_order_3d.php" class="bg-primary hover:bg-primary-dark text-white px-6 py-2.5 rounded-full transition shadow-lg shadow-primary/30 flex items-center gap-2 transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> 
+                    <span>Customizer</span>
+                </a>
+            </div>
+            
+            <!-- Mobile Menu Button -->
+            <div class="flex items-center gap-4 lg:hidden">
+                <a href="https://welzee.com/custom_order_3d.php" class="bg-primary text-white px-3 py-1.5 rounded text-sm font-semibold shadow-md">
+                    Design
+                </a>
+                <button class="text-secondary hover:text-primary transition text-2xl focus:outline-none" id="mobileMenuBtn">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+            
+        </div>
+
+        <!-- Mobile Navigation Menu (Hidden by default) -->
+        <div class="lg:hidden hidden bg-white border-t border-gray-100 absolute w-full shadow-lg" id="mobileMenu">
+            <div class="flex flex-col px-4 pt-2 pb-6 space-y-1">
+                <a href="https://welzee.com/" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Home</a>
+                <a href="https://welzee.com/services" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Services</a>
+                <a href="https://welzee.com/about" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">About Us</a>
+                <a href="https://welzee.com/blog" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Blog</a>
+                <a href="https://welzee.com/contact" class="block px-3 py-3 rounded-md text-base font-medium text-secondary hover:bg-gray-50 hover:text-primary">Contact</a>
+            </div>
+        </div>
+    </header>
+
+    <script>
+        // Simple Mobile Menu Toggle
+        document.getElementById('mobileMenuBtn').addEventListener('click', function() {
+            var menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        });
+    </script>
+
+    <!-- Main content begins after header (flex-grow pushes footer to bottom) -->
+    <main class="flex-grow w-full">
+
+<!-- Page Header -->
+<div class="bg-gray-50 py-16 border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-secondary tracking-tight mb-4">News & Insights</h1>
+        <p class="text-lg text-gray-500 max-w-2xl mx-auto">Discover the latest trends in corporate workwear, sustainable embroidery, and modern textile printing technologies.</p>
+    </div>
+</div>
+
+<!-- Blog Grid -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        
+                <article class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition duration-300 group flex flex-col">
+            <div class="aspect-w-16 aspect-h-10 bg-gray-200 overflow-hidden relative">
+                <a href="https://welzee.com/blog/recycled-embroidery-threads" class="absolute inset-0 z-10 w-full h-full"></a>
+                <img src="https://welzee.com/assets/images/blog/recycled-embroidery-threads-cover.webp" alt="Recycled Embroidery Threads: Benefits, Limitations and What Buyers Should Check" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            </div>
+            <div class="p-6 flex-grow flex flex-col">
+                <div class="flex items-center gap-4 text-xs font-semibold text-primary uppercase tracking-wider mb-3">
+                    <span>Embroidery Guides</span>
+                    <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+                    <span class="text-gray-400">Nov 7, 2026</span>
+                </div>
+                <h2 class="text-xl font-bold text-secondary mb-3 group-hover:text-primary transition leading-tight relative">
+                    <a href="https://welzee.com/blog/recycled-embroidery-threads">Recycled Embroidery Threads: Benefits, Limitations and What Buyers Should Check</a>
+                </h2>
+                <p class="text-gray-600 text-sm mb-6 flex-grow">
+                    Thinking about recycled polyester embroidery thread? Compare benefits, limits, certification claims, samples and supplier questions before ordering.                </p>
+                <a href="https://welzee.com/blog/recycled-embroidery-threads" class="inline-flex items-center gap-1 text-sm font-bold text-secondary group-hover:text-primary transition">
+                    Read Article <i class="fa-solid fa-arrow-right-long ml-1"></i>
+                </a>
+            </div>
+        </article>
+                <article class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition duration-300 group flex flex-col">
+            <div class="aspect-w-16 aspect-h-10 bg-gray-200 overflow-hidden relative">
+                <a href="https://welzee.com/blog/dtg-vs-screen-print" class="absolute inset-0 z-10 w-full h-full"></a>
+                <img src="https://welzee.com/assets/images/blog/dtg-vs-screen-print-cover.webp" alt="DTG vs Screen Printing: Which Is Better for Custom T-Shirts?" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            </div>
+            <div class="p-6 flex-grow flex flex-col">
+                <div class="flex items-center gap-4 text-xs font-semibold text-primary uppercase tracking-wider mb-3">
+                    <span>Printing Guides</span>
+                    <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+                    <span class="text-gray-400">Nov 7, 2026</span>
+                </div>
+                <h2 class="text-xl font-bold text-secondary mb-3 group-hover:text-primary transition leading-tight relative">
+                    <a href="https://welzee.com/blog/dtg-vs-screen-print">DTG vs Screen Printing: Which Is Better for Custom T-Shirts?</a>
+                </h2>
+                <p class="text-gray-600 text-sm mb-6 flex-grow">
+                    Printing a few detailed shirts or hundreds of team uniforms? Here is how DTG and screen printing compare before you request a quote.                </p>
+                <a href="https://welzee.com/blog/dtg-vs-screen-print" class="inline-flex items-center gap-1 text-sm font-bold text-secondary group-hover:text-primary transition">
+                    Read Article <i class="fa-solid fa-arrow-right-long ml-1"></i>
+                </a>
+            </div>
+        </article>
+                <article class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition duration-300 group flex flex-col">
+            <div class="aspect-w-16 aspect-h-10 bg-gray-200 overflow-hidden relative">
+                <a href="https://welzee.com/blog/impact-of-premium-uniforms" class="absolute inset-0 z-10 w-full h-full"></a>
+                <img src="https://welzee.com/assets/images/blog/impact-of-premium-uniforms-cover.webp" alt="How to Choose Company Uniforms: Fabric, Branding, Fit and Budget" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            </div>
+            <div class="p-6 flex-grow flex flex-col">
+                <div class="flex items-center gap-4 text-xs font-semibold text-primary uppercase tracking-wider mb-3">
+                    <span>Uniform Guides</span>
+                    <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+                    <span class="text-gray-400">Nov 7, 2026</span>
+                </div>
+                <h2 class="text-xl font-bold text-secondary mb-3 group-hover:text-primary transition leading-tight relative">
+                    <a href="https://welzee.com/blog/impact-of-premium-uniforms">How to Choose Company Uniforms: Fabric, Branding, Fit and Budget</a>
+                </h2>
+                <p class="text-gray-600 text-sm mb-6 flex-grow">
+                    Buying uniforms for a team? Use this practical guide to compare fabrics, logo decoration, fit, samples, budgets and repeat orders.                </p>
+                <a href="https://welzee.com/blog/impact-of-premium-uniforms" class="inline-flex items-center gap-1 text-sm font-bold text-secondary group-hover:text-primary transition">
+                    Read Article <i class="fa-solid fa-arrow-right-long ml-1"></i>
+                </a>
+            </div>
+        </article>
+                <article class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition duration-300 group flex flex-col">
+            <div class="aspect-w-16 aspect-h-10 bg-gray-200 overflow-hidden relative">
+                <a href="https://welzee.com/blog/logo-digitization-art" class="absolute inset-0 z-10 w-full h-full"></a>
+                <img src="https://welzee.com/assets/images/blog/logo-digitization-art-cover.webp" alt="How to Prepare a Logo for Embroidery: Artwork, Size and Digitizing" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            </div>
+            <div class="p-6 flex-grow flex flex-col">
+                <div class="flex items-center gap-4 text-xs font-semibold text-primary uppercase tracking-wider mb-3">
+                    <span>Embroidery Guides</span>
+                    <span class="w-1 h-1 rounded-full bg-gray-300"></span>
+                    <span class="text-gray-400">Nov 7, 2026</span>
+                </div>
+                <h2 class="text-xl font-bold text-secondary mb-3 group-hover:text-primary transition leading-tight relative">
+                    <a href="https://welzee.com/blog/logo-digitization-art">How to Prepare a Logo for Embroidery: Artwork, Size and Digitizing</a>
+                </h2>
+                <p class="text-gray-600 text-sm mb-6 flex-grow">
+                    Planning an embroidered logo? Learn which artwork files to send, how small lettering behaves, and what to approve before stitching uniforms.                </p>
+                <a href="https://welzee.com/blog/logo-digitization-art" class="inline-flex items-center gap-1 text-sm font-bold text-secondary group-hover:text-primary transition">
+                    Read Article <i class="fa-solid fa-arrow-right-long ml-1"></i>
+                </a>
+            </div>
+        </article>
+            </div>
+    
+</div>
+
+</main> <!-- End of main content area, flex-grow ensures this pushes footer down -->
+
+<!-- Global Footer -->
+<footer class="bg-secondary text-gray-300 pt-16 pb-8 mt-auto border-t-[6px] border-primary">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+
+            <!-- Brand Info Column -->
+            <div class="col-span-1 lg:col-span-1">
+                <div class="flex items-center gap-3 mb-6">
+                    <div class="w-10 h-10 bg-primary text-white flex justify-center items-center rounded-lg shadow-md">
+                        <i class="fa-solid fa-shirt text-lg"></i>
+                    </div>
+                    <span class="font-extrabold text-3xl tracking-tighter text-white leading-none">Welzee</span>
+                </div>
+                <p class="text-sm text-gray-400 mb-6 leading-relaxed">
+                    Premium quality custom embroidery and printing directly onto high-end apparel. Personalize your
+                    teamwear, corporate clothing, or promotional items in Pakistan with stunning, durable results
+                    guaranteed to leave an impression.
+                </p>
+                <div class="flex gap-4">
+                    <a href="https://www.facebook.com/welzeeleather"
+                        class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i
+                            class="fa-brands fa-facebook-f"></i></a>
+                    <a href="https://www.instagram.com/welzeeleather.pk"
+                        class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i
+                            class="fa-brands fa-instagram"></i></a>
+                    <a href="https://www.pinterest.com/welzeeleather"
+                        class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i
+                            class="fa-brands fa-pinterest"></i></a>
+                    <!-- <a href="#" class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-primary hover:border-primary hover:text-white transition duration-300 shadow-sm"><i class="fa-brands fa-linkedin-in"></i></a> -->
+                </div>
+            </div>
+
+            <!-- Quick Links Column -->
+            <div>
+                <h4
+                    class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
+                    Quick Links</h4>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="https://welzee.com/"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Home</a></li>
+                    <li><a href="https://welzee.com/services"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Services</a></li>
+                    <li><a href="https://welzee.com/custom_order_3d.php"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Custom Order</a></li>
+                    <li><a href="https://welzee.com/about"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> About Us</a></li>
+                    <li><a href="https://welzee.com/contact"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Customer Service Column -->
+            <div>
+                <h4
+                    class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
+                    Support</h4>
+                <ul class="space-y-3 text-sm">
+                    <li><a href="https://welzee.com/faq"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> FAQ</a></li>
+                    <li><a href="https://welzee.com/shipping"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Shipping Information</a>
+                    </li>
+                    <li><a href="https://welzee.com/returns"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Return Policy</a></li>
+                    <li><a href="https://welzee.com/privacy"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Privacy Policy</a></li>
+                    <li><a href="https://welzee.com/terms"
+                            class="hover:text-primary hover:translate-x-1 transition flex items-center gap-2"><i
+                                class="fa-solid fa-chevron-right text-[10px] text-primary"></i> Terms & Conditions</a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Contact & Payment Column -->
+            <div>
+                <h4
+                    class="text-white font-bold text-lg mb-6 relative inline-block after:content-[''] after:absolute after:w-1/2 after:h-1 after:bg-primary after:bottom-[-8px] after:left-0 rounded-full">
+                    Get In Touch</h4>
+                <ul class="space-y-4 text-sm mb-6">
+                    <li class="flex items-center gap-4">
+                        <div class="w-6 flex justify-center"><i class="fa-solid fa-phone text-primary text-lg"></i>
+                        </div>
+                        <span class="text-gray-400"><a href="tel:+923205993161"
+                                class="hover:text-primary transition">+92 320 5993161</a></span>
+                    </li>
+                    <li class="flex items-center gap-4">
+                        <div class="w-6 flex justify-center"><i class="fa-solid fa-envelope text-primary text-lg"></i>
+                        </div>
+                        <span class="text-gray-400"><a href="mailto:info@welzee.com"
+                                class="hover:text-primary transition">info@welzee.com</a></span>
+                    </li>
+                </ul>
+
+                <div class="mt-6">
+                    <h5 class="text-xs uppercase tracking-wider text-gray-500 font-bold mb-3">Secure Payments</h5>
+                    <div class="flex flex-wrap items-center gap-2.5 text-2xl text-gray-400">
+                        <!-- Easypaisa -->
+                        <span
+                            class="inline-flex items-center h-[26px] px-2 rounded bg-white text-[#00A852] font-bold text-[10px] shadow-sm hover:brightness-105 transition cursor-pointer"
+                            title="Easypaisa">
+                            <svg class="w-3.5 h-3.5 mr-1 shrink-0" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="10" fill="#00A852" />
+                                <path
+                                    d="M12 7C9.24 7 7 9.24 7 12s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 7.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"
+                                    fill="#ffffff" />
+                            </svg>
+                            <span class="font-extrabold tracking-tight">easypaisa</span>
+                        </span>
+                        <!-- JazzCash -->
+                        <span
+                            class="inline-flex items-center h-[26px] px-2 rounded bg-white font-bold text-[10px] shadow-sm hover:brightness-105 transition cursor-pointer"
+                            title="JazzCash">
+                            <svg class="w-3.5 h-3.5 mr-1 shrink-0" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="10" fill="#E51B24" />
+                                <path
+                                    d="M12 6c-3.3 0-6 2.7-6 6s2.7 6 6 6 6-2.7 6-6c0-1.8-.8-3.4-2.1-4.5l-1.5 1.5c.8.7 1.3 1.8 1.3 3 0 2.2-1.8 4-4 4s-4-1.8-4-4 1.8-4 4-4v-2z"
+                                    fill="#FFF" />
+                            </svg>
+                            <span class="font-extrabold tracking-tight text-[#E51B24]">Jazz</span><span
+                                class="font-extrabold tracking-tight text-gray-900">Cash</span>
+                        </span>
+                        <i class="fa-brands fa-cc-visa hover:text-white transition cursor-pointer" title="Visa"></i>
+                        <i class="fa-brands fa-cc-mastercard hover:text-white transition cursor-pointer"
+                            title="Mastercard"></i>
+                        <i class="fa-brands fa-cc-paypal hover:text-white transition cursor-pointer" title="PayPal"></i>
+                        <i class="fa-brands fa-cc-amex hover:text-white transition cursor-pointer"
+                            title="American Express"></i>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div
+            class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center text-xs text-gray-500">
+            <p>&copy; 2026 Welzee Embroidery & Print. All rights reserved.</p>
+            <div class="mt-4 md:mt-0 flex gap-4">
+                <a href="https://welzee.com/privacy" class="hover:text-white transition">Privacy</a>
+                <a href="https://welzee.com/terms" class="hover:text-white transition">Terms</a>
+                <a href="https://welzee.com/sitemap.xml" class="hover:text-white transition">Sitemap</a>
+            </div>
+        </div>
+    </div>
+</footer>
+</body>
+
+</html>
