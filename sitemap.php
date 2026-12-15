@@ -18,6 +18,8 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
     $static_pages = [
         '' => ['priority' => '1.0', 'changefreq' => 'daily', 'file' => 'index.php'],
         'custom_order' => ['priority' => '0.9', 'changefreq' => 'weekly', 'file' => 'custom_order.php'],
+        'custom_order_3d' => ['priority' => '0.9', 'changefreq' => 'weekly', 'file' => 'includes/studio3d.php'],
+        'free-tools' => ['priority' => '0.8', 'changefreq' => 'weekly', 'file' => 'free-tools.php'],
         'services' => ['priority' => '0.8', 'changefreq' => 'weekly', 'file' => 'services.php'],
         'blog' => ['priority' => '0.8', 'changefreq' => 'daily', 'file' => 'blog.php'],
         'about' => ['priority' => '0.7', 'changefreq' => 'monthly', 'file' => 'about.php'],
@@ -28,6 +30,11 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
         'shipping' => ['priority' => '0.3', 'changefreq' => 'monthly', 'file' => 'shipping.php'],
         'terms' => ['priority' => '0.3', 'changefreq' => 'monthly', 'file' => 'terms.php']
     ];
+
+    // Free tool pages (one entry per tool in includes/tool_pages.php)
+    foreach (array_keys(require __DIR__ . '/includes/tool_pages.php') as $__slug) {
+        $static_pages[$__slug] = ['priority' => '0.8', 'changefreq' => 'monthly', 'file' => 'includes/tool_pages.php'];
+    }
 
     // Output static pages
     foreach ($static_pages as $path => $info) {

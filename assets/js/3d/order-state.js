@@ -173,13 +173,15 @@ class OrderState {
     initUrlParams() {
         try {
             const params = new URLSearchParams(window.location.search);
-            const p = params.get('product') || params.get('category');
+            // Tool pages set a starting product/colour; ?product= and ?color= in the URL still win
+            const d = window.STUDIO_DEFAULTS || {};
+            const p = params.get('product') || params.get('category') || d.product;
             const allowed = ['tshirt', 'polo', 'hoodie', 'varsity', 'cap', 'visor', 'bag'];
             if (p && allowed.includes(p.toLowerCase())) {
                 this.currentProduct = p.toLowerCase();
             }
 
-            const c = params.get('color');
+            const c = params.get('color') || d.color;
             if (c && /^#[0-9a-fA-F]{6}$/i.test(c)) {
                 this.currentColorHex = c;
             }
@@ -845,6 +847,50 @@ class OrderState {
         a.href = snap;
         a.download = `welzee_3d_${this.currentProduct}_design.jpg`;
         a.click();
+    }
+
+    /**
+     * Mockup PNG for the tool pages: one view (1600 x 1800) or all four views on one sheet.
+     * background: a CSS colour or 'transparent'. Returns false while the 3D view is not ready.
+     */
+    downloadMockup(view = 'front', background = '#ffffff') {
+        if (!(this.viewer && this.viewer.firstFrameRendered && this.viewer.getSideSnapshots)) {
+            if (window.ensure3D) window.ensure3D();
+            return false;
+        }
+        const bg = background === 'transparent' ? null : background;
+        const all = view === 'all';
+        const ids = all ? ORDER_VIEWS.map(v => v.id) : [view];
+        const W = all ? 1000 : 1600, H = all ? 1125 : 1800;
+        const shoot = () => this.viewer.getSideSnapshots(ids, W, H, { background: bg });
+        const shots = this.placement ? this.placement.withoutSelection(shoot) : shoot();
+        const out = document.createElement('canvas');
+        out.width = all ? W * 2 : W;
+        out.height = all ? H * 2 : H;
+        const ctx = out.getContext('2d');
+        if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, out.width, out.height); }
+        ids.forEach((id, i) => {
+            const x = all ? (i % 2) * W : 0, y = all ? Math.floor(i / 2) * H : 0;
+            if (shots[id]) ctx.drawImage(shots[id], x, y);
+        });
+        ctx.font = '500 22px Inter, Arial, sans-serif';
+        ctx.fillStyle = 'rgba(107, 114, 128, 0.85)';
+        ctx.textAlign = 'right';
+        ctx.fillText('Made with welzee.com', out.width - 24, out.height - 22);
+        const name = `welzee-${this.currentProduct}-mockup-${view}.png`;
+        out.toBlob((blob) => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }, 'image/png');
+        try { if (typeof window.gtag === 'function') window.gtag('event', 'mockup_download', { product: this.currentProduct, view, background }); } catch (e) { /* ignore */ }
+        return true;
     }
 
     /**
