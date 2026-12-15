@@ -27,6 +27,18 @@
 - [About](https://welzee.com/about): the company and workshop
 - [Contact](https://welzee.com/contact): get a quote or ask a question
 
+## Free tools
+
+- [Free tools hub](https://welzee.com/free-tools): all free design tools
+- [3D apparel customizer](https://welzee.com/custom_order_3d): design in 3D and request a quote
+- [3D apparel mockup generator](https://welzee.com/3d-mockup-generator): free PNG mockups of 7 products
+- [T-shirt mockup generator](https://welzee.com/t-shirt-mockup-generator)
+- [Hoodie mockup generator](https://welzee.com/hoodie-mockup-generator)
+- [Polo shirt mockup generator](https://welzee.com/polo-shirt-mockup-generator)
+- [Cap mockup generator](https://welzee.com/cap-mockup-generator)
+- [Tote bag mockup generator](https://welzee.com/tote-bag-mockup-generator)
+- [Varsity jacket mockup generator](https://welzee.com/varsity-jacket-mockup-generator)
+
 ## Guides
 
 - [DTG vs screen printing](https://welzee.com/blog/dtg-vs-screen-print)

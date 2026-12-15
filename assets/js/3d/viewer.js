@@ -233,11 +233,11 @@ export class ApparelViewer {
     }
 
     /** Camera distance that shows the full height AND width of the garment in the current view shape. */
-    _fitDistance() {
+    _fitDistance(aspect = this.camera.aspect, width = this._frame?.width) {
         const f = this._frame;
         if (!f) return 0;
         const t = Math.tan((this.camera.fov * Math.PI) / 360);
-        const needW = f.width ? (f.width / 2) * 1.3 / (t * (this.camera.aspect || 1)) : 0;
+        const needW = width ? (width / 2) * 1.3 / (t * (aspect || 1)) : 0;
         return Math.max(f.base, needW);
     }
 
@@ -467,7 +467,7 @@ export class ApparelViewer {
      * Renders one image per requested view ('front', 'back', 'left', 'right' or a zone id)
      * on the light grey studio background. Returns { viewId: HTMLCanvasElement }.
      */
-    getSideSnapshots(sideIds, width = 800, height = 900) {
+    getSideSnapshots(sideIds, width = 800, height = 900, opts = {}) {
         const out = {};
         if (!this.renderer || !this.scene || !this.camera || !this.controls) return out;
 
@@ -487,13 +487,17 @@ export class ApparelViewer {
 
             const cam = this.camera.clone();
             cam.aspect = width / height;
-            cam.position.copy(target).addScaledVector(dir, dist);
+            // Step back far enough for the whole garment in this picture shape (wide sleeves on a tall picture)
+            const sideView = Math.abs(dir.x) > Math.abs(dir.z);
+            const seen = sideView ? this._frame?.depth : this._frame?.width;
+            const camDist = this._frame ? Math.max(dist, this._fitDistance(cam.aspect, seen)) : dist;
+            cam.position.copy(target).addScaledVector(dir, camDist);
             cam.position.y += 0.05;
             cam.lookAt(target);
             cam.updateProjectionMatrix();
             cams.push([id, cam]);
         }
-        const shots = this._renderShots(width, height, cams.map(c => c[1]));
+        const shots = this._renderShots(width, height, cams.map(c => c[1]), opts.background);
         cams.forEach(([id], i) => { if (shots[i]) out[id] = shots[i]; });
         return out;
     }
@@ -505,14 +509,18 @@ export class ApparelViewer {
      * visible canvas is resized, drawn and copied, then put back, all in one task, so the
      * screen never shows it (the browser only paints after this code has finished).
      */
-    _renderShots(width, height, cams) {
+    _renderShots(width, height, cams, background = '#f3f4f6') {
         const r = this.renderer;
         const prevSize = r.getSize(new THREE.Vector2());
         const prevRatio = r.getPixelRatio();
         const prevBg = this.scene.background;
+        const prevClear = r.getClearColor(new THREE.Color());
+        const prevAlpha = r.getClearAlpha();
         const out = [];
         try {
-            this.scene.background = new THREE.Color('#f3f4f6');
+            // background: a CSS colour, or null for a transparent PNG
+            if (background === null) { this.scene.background = null; r.setClearColor(0x000000, 0); }
+            else this.scene.background = new THREE.Color(background);
             r.setPixelRatio(1);
             r.setSize(width, height, false);          // false = keep the on-page CSS size
             for (const cam of cams) {
@@ -525,6 +533,7 @@ export class ApparelViewer {
             }
         } finally {
             this.scene.background = prevBg;
+            r.setClearColor(prevClear, prevAlpha);
             r.setPixelRatio(prevRatio);
             r.setSize(prevSize.x, prevSize.y, false);
             this.render();
@@ -593,7 +602,7 @@ export class ApparelViewer {
         const maxDim = Math.max(size.x, size.y, size.z);
         const fovRad = (this.camera.fov * Math.PI) / 180;
         const autoDist = (maxDim / 2) / Math.tan(fovRad / 2) * 1.35;
-        this._frame = { base: prodConf?.cameraDistance || autoDist, width: size.x };
+        this._frame = { base: prodConf?.cameraDistance || autoDist, width: size.x, depth: size.z };
         const dist = this._fitDistance();
         this._frame.fit = dist;
 
