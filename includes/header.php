@@ -168,10 +168,18 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
     <?php if ($__twCdn): ?>
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <?php endif; ?>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FontAwesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts + FontAwesome: loaded without blocking the first paint -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
+    <!-- Keep icon space reserved until the icon font arrives (no layout jump) -->
+    <style id="faReserve">i.fa-solid,i.fa-regular,i.fa-brands,i.fas,i.far,i.fab{display:inline-block;width:1em;height:1em}</style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all';var r=document.getElementById('faReserve');if(r)r.remove();">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    </noscript>
     
     <!-- Custom Theme CSS -->
     <link rel="stylesheet" href="<?php echo $base_url; ?>assets/css/style.css">
@@ -294,7 +302,7 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
             <!-- Currency Switcher -->
             <div class="flex items-center border-r border-gray-600 pr-4">
                 <i class="fa-solid fa-earth-americas text-primary mr-2"></i>
-                <select id="currencySelector" onchange="changeCurrency(this.value)" class="bg-transparent text-gray-300 font-bold focus:outline-none cursor-pointer hover:text-white transition">
+                <select id="currencySelector" aria-label="Currency" onchange="changeCurrency(this.value)" class="bg-transparent text-gray-300 font-bold focus:outline-none cursor-pointer hover:text-white transition">
                     <option value="PKR" class="text-secondary">PKR (Rs)</option>
                     <option value="USD" class="text-secondary">USD ($)</option>
                 </select>
@@ -340,7 +348,7 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
                 <a href="<?php echo $base_url, welzee_customizer_href(); ?>" class="bg-primary text-white px-3 py-1.5 rounded text-sm font-semibold shadow-md">
                     Design
                 </a>
-                <button class="text-secondary hover:text-primary transition text-2xl focus:outline-none" id="mobileMenuBtn">
+                <button class="text-secondary hover:text-primary transition text-2xl focus:outline-none" id="mobileMenuBtn" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">
                     <i class="fa-solid fa-bars"></i>
                 </button>
             </div>
@@ -363,7 +371,9 @@ $resolvedOgImage = $pageOgImage ?? $defaultOgImage;
         // Simple Mobile Menu Toggle
         document.getElementById('mobileMenuBtn').addEventListener('click', function() {
             var menu = document.getElementById('mobileMenu');
-            menu.classList.toggle('hidden');
+            var open = menu.classList.toggle('hidden') === false;
+            this.setAttribute('aria-expanded', open ? 'true' : 'false');
+            this.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
         });
     </script>
 

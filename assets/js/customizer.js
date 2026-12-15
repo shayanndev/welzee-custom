@@ -328,9 +328,9 @@ class CanvasManager {
                 <div class="flex items-center justify-between border border-gray-200 rounded-lg p-3 bg-white hover:border-gray-300 transition shadow-sm">
                     <span class="font-bold text-gray-700 w-12 text-center bg-gray-100 py-1 rounded">${size}</span>
                     <div class="flex items-center gap-3">
-                        <button onclick="canvasManager.updateQty('${size}', -1)" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-gray-600"><i class="fa-solid fa-minus text-xs"></i></button>
-                        <input type="number" id="qty_${size}" value="0" min="0" max="999" class="w-12 text-center text-lg font-bold border-none p-0 outline-none qty-input" readonly>
-                        <button onclick="canvasManager.updateQty('${size}', 1)" class="w-8 h-8 rounded-full bg-brand-100 hover:bg-brand-200 flex items-center justify-center transition text-brand-700"><i class="fa-solid fa-plus text-xs"></i></button>
+                        <button onclick="canvasManager.updateQty('${size}', -1)" aria-label="One less ${size}" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition text-gray-600"><i class="fa-solid fa-minus text-xs"></i></button>
+                        <input type="number" id="qty_${size}" aria-label="Quantity ${size}" value="0" min="0" max="999" class="w-12 text-center text-lg font-bold border-none p-0 outline-none qty-input" readonly>
+                        <button onclick="canvasManager.updateQty('${size}', 1)" aria-label="One more ${size}" class="w-8 h-8 rounded-full bg-brand-100 hover:bg-brand-200 flex items-center justify-center transition text-brand-700"><i class="fa-solid fa-plus text-xs"></i></button>
                     </div>
                 </div>
             `;

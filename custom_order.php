@@ -68,7 +68,7 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- Step 1: Product Selection -->
                 <div class="mb-8 border-b pb-6">
-                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">1. Choose Product</h3>
+                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">1. Choose Product</h2>
                     <div class="grid grid-cols-4 lg:grid-cols-4 gap-3">
                         <button onclick="canvasManager.setProduct('tshirt', 'assets/images/products/tshirt.png')"
                             class="product-btn border-2 border-brand-500 bg-brand-50 rounded-lg p-2.5 flex flex-col items-center gap-2 transition"
@@ -120,29 +120,29 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- Step 2: Base Color -->
                 <div class="mb-8 border-b pb-6">
-                    <h3
-                        class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4 flex justify-between items-center">
+                    <h2
+                        class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex justify-between items-center">
                         2. Garment Color
                         <span class="text-xs font-normal text-gray-500 normal-case" id="currentColorLabel">White</span>
-                    </h3>
+                    </h2>
                     <div class="flex flex-wrap gap-3">
-                        <button onclick="canvasManager.setProductColor('#ffffff', 'White')"
+                        <button onclick="canvasManager.setProductColor('#ffffff', 'White')" aria-label="White" title="White"
                             class="w-8 h-8 rounded-full shadow-sm border border-gray-300 bg-white ring-2 ring-offset-2 ring-brand-500 transition color-btn"></button>
-                        <button onclick="canvasManager.setProductColor('#000000', 'Black')"
+                        <button onclick="canvasManager.setProductColor('#000000', 'Black')" aria-label="Black" title="Black"
                             class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-black hover:scale-110 transition color-btn"></button>
-                        <button onclick="canvasManager.setProductColor('#1e3a8a', 'Navy Blue')"
+                        <button onclick="canvasManager.setProductColor('#1e3a8a', 'Navy Blue')" aria-label="Navy Blue" title="Navy Blue"
                             class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-blue-900 hover:scale-110 transition color-btn"></button>
-                        <button onclick="canvasManager.setProductColor('#991b1b', 'Crimson Red')"
+                        <button onclick="canvasManager.setProductColor('#991b1b', 'Crimson Red')" aria-label="Crimson Red" title="Crimson Red"
                             class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-red-800 hover:scale-110 transition color-btn"></button>
-                        <button onclick="canvasManager.setProductColor('#14532d', 'Forest Green')"
+                        <button onclick="canvasManager.setProductColor('#14532d', 'Forest Green')" aria-label="Forest Green" title="Forest Green"
                             class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-green-900 hover:scale-110 transition color-btn"></button>
-                        <button onclick="canvasManager.setProductColor('#4b5563', 'Charcoal')"
+                        <button onclick="canvasManager.setProductColor('#4b5563', 'Charcoal')" aria-label="Charcoal" title="Charcoal"
                             class="w-8 h-8 rounded-full shadow-sm border-2 border-white bg-gray-600 hover:scale-110 transition color-btn"></button>
 
                         <!-- Custom Color picker -->
                         <div class="relative w-8 h-8 rounded-full shadow-sm border border-gray-300 overflow-hidden transition color-btn flex items-center justify-center bg-gradient-to-br from-red-500 via-green-500 to-blue-500 cursor-pointer"
                             title="Custom Color">
-                            <input type="color" id="customColorPicker"
+                            <input type="color" id="customColorPicker" aria-label="Custom colour"
                                 class="absolute inset-0 w-[200%] h-[200%] top-[-50%] left-[-50%] cursor-pointer opacity-0"
                                 onchange="canvasManager.setCustomColor(this.value)">
                             <i class="fa-solid fa-plus text-white text-xs pointer-events-none drop-shadow-md"></i>
@@ -152,12 +152,12 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- Step 3: Design Details (Text & Logo) -->
                 <div class="mb-8 border-b pb-6">
-                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">3. Embroidery Design</h3>
+                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">3. Embroidery Design</h2>
 
                     <div class="bg-gray-50 p-4 rounded-xl mb-4">
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Add Text</label>
                         <div class="flex gap-2">
-                            <input type="text" id="textInput"
+                            <input type="text" id="textInput" aria-label="Text to add"
                                 class="flex-grow border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm transition"
                                 placeholder="e.g. Your Company Name">
                             <button onclick="canvasManager.addText()"
@@ -169,13 +169,13 @@ include __DIR__ . '/includes/header.php';
                             class="hidden mt-4 grid grid-cols-2 gap-3 p-3 bg-white rounded-lg border border-gray-200">
                             <div>
                                 <label class="block text-xs text-gray-500 mb-1">Color</label>
-                                <input type="color" id="textColor"
+                                <input type="color" id="textColor" aria-label="Text colour"
                                     class="w-full h-8 rounded cursor-pointer border-0 p-0"
                                     onchange="canvasManager.updateTextOptions()">
                             </div>
                             <div>
                                 <label class="block text-xs text-gray-500 mb-1">Font</label>
-                                <select id="fontFamily"
+                                <select id="fontFamily" aria-label="Font"
                                     class="w-full border-gray-200 text-sm rounded cursor-pointer shadow-sm p-1.5"
                                     onchange="canvasManager.updateTextOptions()">
                                     <option value="Inter">Inter</option>
@@ -191,7 +191,7 @@ include __DIR__ . '/includes/header.php';
                         <label class="block text-sm font-semibold text-gray-700 mb-2">Upload Logo/Emblem Image</label>
                         <div class="relative border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-100 transition cursor-pointer"
                             id="dropzone">
-                            <input type="file" id="uploadImage"
+                            <input type="file" id="uploadImage" aria-label="Upload logo image"
                                 class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                                 accept="image/png, image/jpeg, image/jpg, image/svg+xml">
                             <i class="fa-solid fa-cloud-arrow-up text-3xl text-brand-500 mb-2"></i>
@@ -203,7 +203,7 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- Step 4: Design Method -->
                 <div class="mb-8 border-b pb-6">
-                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">4. Design Method</h3>
+                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">4. Design Method</h2>
                     <div class="grid grid-cols-2 gap-4">
                         <label class="cursor-pointer relative">
                             <input type="radio" name="designMethod" value="embroidery" class="peer sr-only" checked onchange="canvasManager.setDesignMethod(this.value)">
@@ -224,7 +224,7 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- Step 5: Quantities -->
                 <div class="mb-8">
-                    <h3 class="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">5. Sizes & Quantities</h3>
+                    <h2 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4">5. Sizes & Quantities</h2>
                     <div class="space-y-3" id="quantityContainer">
                         <!-- Populated dynamically by JS -->
                     </div>
@@ -255,7 +255,7 @@ include __DIR__ . '/includes/header.php';
         class="fixed inset-0 bg-gray-900/50 hidden flex items-center justify-center z-50 backdrop-blur-sm">
         <div class="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl transform scale-95 transition-all duration-300 opacity-0 relative"
             id="successModalInner">
-            <button onclick="document.getElementById('successModal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
+            <button onclick="document.getElementById('successModal').classList.add('hidden')" aria-label="Close" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
                 <i class="fa-solid fa-xmark text-xl"></i>
             </button>
             <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -276,7 +276,7 @@ include __DIR__ . '/includes/header.php';
         <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
             <div class="flex justify-between items-center mb-6">
                 <h3 class="text-xl font-bold text-gray-900">Your Contact Details</h3>
-                <button onclick="apiManager.closeContactModal()" class="text-gray-400 hover:text-gray-600"><i
+                <button onclick="apiManager.closeContactModal()" aria-label="Close" class="text-gray-400 hover:text-gray-600"><i
                         class="fa-solid fa-xmark text-xl"></i></button>
             </div>
             <p class="text-sm text-gray-500 mb-6">Please provide your details so we can send you the quotation for your
@@ -285,22 +285,22 @@ include __DIR__ . '/includes/header.php';
             <form id="contactForm" onsubmit="event.preventDefault(); apiManager.processFinalSubmit();">
                 <div class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="contactName">Full Name *</label>
                         <input type="text" id="contactName" required
                             class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Email Address *</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="contactEmail">Email Address *</label>
                         <input type="email" id="contactEmail" required
                             class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="contactPhone">Phone Number</label>
                         <input type="tel" id="contactPhone"
                             class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none">
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1" for="contactNotes">Additional Notes</label>
                         <textarea id="contactNotes" rows="3"
                             class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-brand-500 outline-none placeholder-gray-400"
                             placeholder="Any specific embroidery instructions?"></textarea>
@@ -318,7 +318,7 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Scripts -->
     <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
-    <script src="assets/js/customizer.js"></script>
+    <script src="assets/js/customizer.js?v=1.1"></script>
     <script src="assets/js/api.js"></script>
 
 </div> <!-- End customizer max-w container -->

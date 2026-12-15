@@ -201,25 +201,25 @@ include __DIR__ . '/includes/header.php';
         <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
             <div class="relative">
                 <div class="w-20 h-20 mx-auto bg-white rounded-full shadow-lg flex items-center justify-center text-3xl text-primary mb-6 border-4 border-gray-50 z-10 relative">1</div>
-                <h4 class="font-bold text-lg mb-2 text-secondary">Choose Garment</h4>
+                <h3 class="font-bold text-lg mb-2 text-secondary">Choose Garment</h3>
                 <p class="text-sm text-gray-500">Pick from our premium catalogue.</p>
                 <div class="hidden md:block absolute top-10 left-[60%] w-[80%] h-0.5 bg-gray-200 -z-0"></div>
             </div>
             <div class="relative">
                 <div class="w-20 h-20 mx-auto bg-white rounded-full shadow-lg flex items-center justify-center text-3xl text-primary mb-6 border-4 border-gray-50 z-10 relative">2</div>
-                <h4 class="font-bold text-lg mb-2 text-secondary">Upload Design</h4>
+                <h3 class="font-bold text-lg mb-2 text-secondary">Upload Design</h3>
                 <p class="text-sm text-gray-500">Attach your logo or add text.</p>
                 <div class="hidden md:block absolute top-10 left-[60%] w-[80%] h-0.5 bg-gray-200 -z-0"></div>
             </div>
             <div class="relative">
                 <div class="w-20 h-20 mx-auto bg-white rounded-full shadow-lg flex items-center justify-center text-3xl text-primary mb-6 border-4 border-gray-50 z-10 relative">3</div>
-                <h4 class="font-bold text-lg mb-2 text-secondary">Get Quote</h4>
+                <h3 class="font-bold text-lg mb-2 text-secondary">Get Quote</h3>
                 <p class="text-sm text-gray-500">Fast pricing directly to your email.</p>
                 <div class="hidden md:block absolute top-10 left-[60%] w-[80%] h-0.5 bg-gray-200 -z-0"></div>
             </div>
             <div class="relative">
                 <div class="w-20 h-20 mx-auto bg-primary rounded-full shadow-lg flex items-center justify-center text-3xl text-white mb-6 border-4 border-primary-light z-10 relative">4</div>
-                <h4 class="font-bold text-lg mb-2 text-secondary">Production</h4>
+                <h3 class="font-bold text-lg mb-2 text-secondary">Production</h3>
                 <p class="text-sm text-gray-500">We produce and ship quickly!</p>
             </div>
         </div>
