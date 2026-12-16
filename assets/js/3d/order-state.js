@@ -487,10 +487,17 @@ class OrderState {
         if (l && l.kind === 'text' && value.trim()) this.placement.updateLayer(l.id, { text: value });
     }
 
-    /** Customer's own spot name for the selected layer ('' = detected automatically). */
+    /**
+     * Spot picked in the dropdown: move the selected layer there and turn the view to it.
+     * '' (detected) only clears the name. If a spot cannot be found, only the name changes.
+     */
     setLayerSpot(value) {
-        const l = this.placement?.getSelected();
-        if (l) this.placement.updateLayer(l.id, { spot: value || '' });
+        const pm = this.placement, l = pm?.getSelected();
+        if (!l) return;
+        const anchor = value ? pm.moveToSpot(l.id, value) : null;
+        if (!anchor) { pm.updateLayer(l.id, { spot: value || '' }); return; }
+        if (this.viewer?.rotateToDirection) this.viewer.rotateToDirection(anchor.n.toArray ? anchor.n.toArray() : anchor.n);
+        this.syncEditor();
     }
 
     undo() {
@@ -562,9 +569,21 @@ class OrderState {
         this.renderLayers();
     }
 
+    /** Live size change from the slider or while typing. Ignores half-typed values (empty, "0", "1"). */
     setLayerSize(cm) {
-        const l = this.placement?.getSelected();
-        if (l) this.placement.updateLayer(l.id, { widthCm: parseFloat(cm) });
+        const l = this.placement?.getSelected(), v = parseFloat(cm);
+        if (!l || !Number.isFinite(v) || v < 1.5) return;
+        this.placement.updateLayer(l.id, { widthCm: v });
+    }
+
+    /** Typed size confirmed (Enter or leaving the box): apply within the allowed range and show the final value. */
+    commitLayerSize(cm) {
+        const l = this.placement?.getSelected(), v = parseFloat(cm);
+        if (!l) return;
+        if (Number.isFinite(v)) this.placement.updateLayer(l.id, { widthCm: v });
+        const input = document.getElementById('layerSizeInput');
+        if (input) input.value = this.placement.sizeCm(l).w.toFixed(1);
+        this.syncEditor();
     }
 
     setLayerRotation(deg) {
@@ -701,9 +720,14 @@ class OrderState {
         set('layerEditorTitle', 'textContent', l.kind === 'text' ? 'Selected text' : 'Selected logo');
         set('layerEditorSpot', 'textContent', spot.label);
         const sizeEl = document.getElementById('layerSize');
-        if (sizeEl) { sizeEl.min = 1.5; sizeEl.max = pm.maxWidthCm(); }
+        const sliderMax = pm.maxWidthCm(), customMax = pm.customMaxWidthCm();
+        if (sizeEl) { sizeEl.min = 1.5; sizeEl.max = sliderMax; }
+        const sizeInput = document.getElementById('layerSizeInput');
+        if (sizeInput) sizeInput.max = customMax;
         set('layerSize', 'value', size.w.toFixed(1));
-        set('layerSizeVal', 'textContent', `${size.w.toFixed(1)} × ${size.h.toFixed(1)} cm`);
+        set('layerSizeInput', 'value', size.w.toFixed(1));
+        set('layerSizeVal', 'textContent', `× ${size.h.toFixed(1)} cm`);
+        set('layerSizeHint', 'textContent', `Slider goes up to ${sliderMax} cm. For a bigger print, type the width (up to ${customMax} cm).`);
         set('layerRotate', 'value', String(Math.round(l.rotation)));
         set('layerRotateVal', 'textContent', `${Math.round(l.rotation)}°`);
         const spotSel = document.getElementById('layerSpot');

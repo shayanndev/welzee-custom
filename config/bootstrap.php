@@ -256,12 +256,13 @@ function e($value): string
 /* ------------------------------------------------------------------ */
 
 /**
- * True only when the config file sets 'use_3d_customizer' => true (boolean).
- * Missing, false, "true" (string), 1 ... all count as OFF.
+ * The 3D customizer is the default (live since launch). Emergency switch OFF: set
+ * 'use_3d_customizer' => false (boolean) in the private config file; every customizer
+ * link then goes back to /custom_order at once. Missing or any other value = ON.
  */
 function welzee_use_3d(): bool
 {
-    return app_config('use_3d_customizer', false) === true;
+    return app_config('use_3d_customizer', true) !== false;
 }
 
 /**

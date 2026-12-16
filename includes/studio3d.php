@@ -117,13 +117,21 @@ $studio = array_merge([
                     </label>
                 </div>
                 <label class="block mb-3">
-                    <span class="dp-label">Spot name (for our team; change it if it is not right)</span>
+                    <span class="dp-label">Spot (pick one to move the design there)</span>
                     <select id="layerSpot" class="dp-input" onchange="canvasManager.setLayerSpot(this.value)"></select>
                 </label>
-                <label class="block mb-3">
-                    <span class="dp-label flex justify-between"><span>Size (width)</span><span id="layerSizeVal" class="text-gray-700"></span></span>
-                    <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" oninput="canvasManager.setLayerSize(this.value)">
-                </label>
+                <div class="mb-3">
+                    <div class="dp-label flex items-center justify-between gap-2">
+                        <label for="layerSizeInput">Size (width)</label>
+                        <span class="flex items-center gap-1 text-gray-700">
+                            <input type="number" id="layerSizeInput" min="1.5" max="100" step="0.5" inputmode="decimal" class="dp-input dp-size-input" aria-describedby="layerSizeHint"
+                                   oninput="canvasManager.setLayerSize(this.value)" onchange="canvasManager.commitLayerSize(this.value)">
+                            <span>cm</span><span id="layerSizeVal" class="whitespace-nowrap"></span>
+                        </span>
+                    </div>
+                    <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" aria-label="Size (width) slider" oninput="canvasManager.setLayerSize(this.value)">
+                    <p id="layerSizeHint" class="text-[11px] text-gray-500 mt-1"></p>
+                </div>
                 <label class="block mb-3">
                     <span class="dp-label flex justify-between"><span>Rotation</span><span id="layerRotateVal" class="text-gray-700"></span></span>
                     <input type="range" id="layerRotate" min="-180" max="180" step="1" class="dp-range" oninput="canvasManager.setLayerRotation(this.value)">
@@ -441,7 +449,7 @@ $studio = array_merge([
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <?php if (!empty($studio['defaults'])): ?><script>window.STUDIO_DEFAULTS = <?php echo json_encode($studio['defaults'], JSON_UNESCAPED_SLASHES); ?>;</script><?php endif; ?>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.4.1"></script>
+<script src="assets/js/3d/order-state.js?v=2.5.0"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
 <script src="assets/js/3d/api-3d.js?v=1.3.0"></script>
 
@@ -523,7 +531,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.4.1');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.5.0');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {
