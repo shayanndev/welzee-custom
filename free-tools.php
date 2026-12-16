@@ -91,7 +91,7 @@ include __DIR__ . '/includes/header.php';
                 <?php foreach ($__tools as $slug => $t): ?>
                 <a href="<?php echo $__base . $slug; ?>" data-search="<?php echo e(strtolower($t['appName'] . ' mockup 3d ' . $t['description'])); ?>" class="tool-card group bg-white rounded-2xl border border-gray-200 p-4 hover:border-primary hover:shadow-md transition flex flex-col">
                     <div class="h-28 sm:h-32 flex items-center justify-center bg-gray-50 rounded-xl mb-3">
-                        <img src="<?php echo $__base; ?>assets/images/products/<?php echo e($t['poster']); ?>" alt="" width="128" height="128" loading="lazy" class="max-h-24 sm:max-h-28 w-auto object-contain group-hover:scale-105 transition">
+                        <img src="<?php echo $__base; ?>assets/images/products/<?php echo e($t['poster']); ?>" alt="<?php echo e($t['appName']); ?> preview" width="128" height="128" loading="lazy" class="max-h-24 sm:max-h-28 w-auto object-contain group-hover:scale-105 transition">
                     </div>
                     <h3 class="font-bold text-secondary text-sm sm:text-base leading-snug"><?php echo e($t['appName']); ?></h3>
                     <p class="hidden sm:block text-xs text-gray-600 leading-relaxed mt-1"><span class="line-clamp-2"><?php echo e($t['description']); ?></span></p>

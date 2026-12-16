@@ -121,7 +121,7 @@ $imgIndex = 0;
                         <a href="<?php echo e($base_url . 'custom_order_3d.php?product=' . rawurlencode($it['id']) . '&color=' . rawurlencode($first)); ?>">
                             <span class="sr-poster-hook" aria-hidden="true"></span>
                             <?php if ($it['poster'] !== ''): ?>
-                            <img src="<?php echo e($base_url . $it['poster']); ?>" alt="" width="500" height="500" decoding="async"
+                            <img src="<?php echo e($base_url . $it['poster']); ?>" alt="<?php echo e($it['name']); ?> - custom embroidery and print" width="500" height="500" decoding="async"
                                  <?php echo $imgIndex++ < 3 ? 'fetchpriority="high"' : 'loading="lazy"'; ?>>
                             <?php endif; ?>
                             <span class="sr-poster-name"><?php echo e($it['name']); ?></span>
@@ -148,7 +148,7 @@ $imgIndex = 0;
                 <?php if (!$f['locked']): ?><a class="sr-cab-inner" href="<?php echo e($base_url . welzee_customizer_href($f['id'])); ?>"><?php else: ?><div class="sr-cab-inner" aria-disabled="true"><?php endif; ?>
                     <span class="sr-cab-glass">
                         <?php if (!$f['locked'] && $f['poster'] !== ''): ?>
-                        <img src="<?php echo e($base_url . $f['poster']); ?>" alt="" width="500" height="500" decoding="async"
+                        <img src="<?php echo e($base_url . $f['poster']); ?>" alt="<?php echo e($f['name']); ?> - custom embroidery and print" width="500" height="500" decoding="async"
                              <?php echo $imgIndex++ < 3 ? 'fetchpriority="high"' : 'loading="lazy"'; ?>>
                         <?php elseif ($f['locked']): ?>
                         <i class="fa-solid fa-lock sr-cab-lock" aria-hidden="true"></i>

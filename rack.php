@@ -164,7 +164,7 @@ include __DIR__ . '/includes/header.php';
                         <span class="<?php echo $it['rack']['type'] === 'hanger' ? 'rack-hook' : 'rack-cord'; ?>" aria-hidden="true"></span>
                         <span class="rack-figure">
                             <?php if ($it['poster'] !== ''): ?>
-                            <img class="rack-poster" src="<?php echo e($base_url . $it['poster']); ?>" alt=""
+                            <img class="rack-poster" src="<?php echo e($base_url . $it['poster']); ?>" alt="<?php echo e($it['name']); ?> on a hanger, ready to customise"
                                  width="500" height="500" decoding="async"
                                  <?php if ($it['rack']['img'] !== ''): ?>style="<?php echo e($it['rack']['img']); ?>"<?php endif; ?>
                                  <?php echo $i < 4 ? 'fetchpriority="' . ($i < 2 ? 'high' : 'auto') . '"' : 'loading="lazy"'; ?>>
