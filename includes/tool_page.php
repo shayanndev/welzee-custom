@@ -129,7 +129,7 @@ include __DIR__ . '/studio3d.php';
         <div class="grid sm:grid-cols-2 gap-3">
             <?php foreach ($__tools as $slug => $t): if ($slug === $toolSlug) continue; ?>
             <a href="<?php echo $__base . $slug; ?>" class="flex items-center gap-3 p-3 rounded-xl border border-gray-200 hover:border-primary hover:bg-gray-50 transition">
-                <img src="<?php echo $__base; ?>assets/images/products/<?php echo e($t['poster']); ?>" alt="" width="48" height="48" loading="lazy" class="w-12 h-12 object-contain">
+                <img src="<?php echo $__base; ?>assets/images/products/<?php echo e($t['poster']); ?>" alt="<?php echo e($t['appName']); ?> preview" width="48" height="48" loading="lazy" class="w-12 h-12 object-contain">
                 <span class="font-semibold text-secondary text-sm"><?php echo e($t['appName']); ?></span>
             </a>
             <?php endforeach; ?>
