@@ -117,7 +117,7 @@ $studio = array_merge([
                     </label>
                 </div>
                 <label class="block mb-3">
-                    <span class="dp-label">Spot name (for our team; change it if it is not right)</span>
+                    <span class="dp-label">Spot (pick one to move the design there)</span>
                     <select id="layerSpot" class="dp-input" onchange="canvasManager.setLayerSpot(this.value)"></select>
                 </label>
                 <div class="mb-3">
@@ -449,7 +449,7 @@ $studio = array_merge([
 <script>window.CSRF_TOKEN = <?php echo json_encode($csrfToken); ?>;</script>
 <?php if (!empty($studio['defaults'])): ?><script>window.STUDIO_DEFAULTS = <?php echo json_encode($studio['defaults'], JSON_UNESCAPED_SLASHES); ?>;</script><?php endif; ?>
 <!-- Layer A: Immediate OrderState (no Three.js dependency) -->
-<script src="assets/js/3d/order-state.js?v=2.4.1"></script>
+<script src="assets/js/3d/order-state.js?v=2.5.0"></script>
 <!-- 3D API client (logos + placement list) -> api/submit_order_3d.php -->
 <script src="assets/js/3d/api-3d.js?v=1.3.0"></script>
 
@@ -531,7 +531,7 @@ async function start3DStudio() {
 
     try {
         // Dynamic import of 3D viewer
-        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.4.1');
+        const { ApparelViewer } = await import('<?php echo $base_url; ?>assets/js/3d/viewer.js?v=2.5.0');
 
         const vpEl = document.getElementById('viewport3d');
         vpEl.addEventListener('welzee:3d-ready', () => {

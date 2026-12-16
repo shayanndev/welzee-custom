@@ -876,6 +876,103 @@ export class PlacementManager {
         return true;
     }
 
+    /**
+     * Moves a layer to a named spot ('Back, middle', 'Left sleeve' ...). Casts rays from the
+     * matching side of the product around an ideal point and takes the first hit that
+     * spotAt() recognises as that spot (fallback: the first hit). Returns the new anchor or null.
+     */
+    moveToSpot(id, label) {
+        const l = this.getLayer(id);
+        if (!l || !label || !this.box) return null;
+        const t = this._spotTarget(label);
+        if (!t) return null;
+        const b = this.box;
+        const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+        const halfW = (b.max.x - b.min.x) / 2, halfD = (b.max.z - b.min.z) / 2, H = b.max.y - b.min.y;
+        const far = Math.max(halfW, halfD, H) + 0.5;
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const offs = [0, 0.08, -0.08, 0.16, -0.16, 0.26, -0.26];
+        const cands = [];
+        for (const du of offs) for (const dv of offs) cands.push([du, dv]);
+        cands.sort((a, c) => (a[0] ** 2 + a[1] ** 2) - (c[0] ** 2 + c[1] ** 2));
+        let fallback = null;
+        for (const [du, dv] of cands) {
+            const u = clamp(t.u + du, -0.98, 0.98), v = clamp(t.v + dv, 0.02, 0.98);
+            const o = new THREE.Vector3(), d = new THREE.Vector3();
+            if (t.dir === 'front' || t.dir === 'back') {
+                const s = t.dir === 'front' ? 1 : -1;
+                o.set(cx + u * halfW, b.min.y + v * H, cz + s * far); d.set(0, 0, -s);
+            } else if (t.dir === 'left' || t.dir === 'right') {
+                const s = t.dir === 'left' ? 1 : -1;                         // wearer's left = +X
+                o.set(cx + s * far, b.min.y + v * H, cz + u * halfD); d.set(-s, 0, 0);
+            } else {                                                          // top: u = x, v = z (front = +1)
+                o.set(cx + u * halfW, b.max.y + far, cz + v * halfD); d.set(0, -1, 0);
+            }
+            const h = this._hitRay(new THREE.Ray(o, d));
+            if (!h) continue;
+            const a = this._anchorFrom(h, l.widthM);
+            if (this.spotAt(a.p, a.n).label === label) return this._applySpotAnchor(l, a, '');
+            if (!fallback) fallback = a;
+        }
+        return fallback ? this._applySpotAnchor(l, fallback, label) : null;
+    }
+
+    _applySpotAnchor(l, anchor, spot) {
+        l.anchor = anchor;
+        l.spot = spot;                       // '' = the detected spot already matches
+        this._build(l);
+        this.viewer?.requestRender?.();
+        this._commit();
+        this.emit('move', l);
+        return anchor;
+    }
+
+    /** Side to cast from and ideal point for a spot name (u, v in -1..1 / 0..1 box units). */
+    _spotTarget(label) {
+        const pid = this.productId;
+        if (GARMENTS.includes(pid)) {
+            const sl = ((PLACEMENT_CONFIG.sleeveFrom[pid] || 0.78) + 1) / 2;
+            return ({
+                'Centre chest': { dir: 'front', u: 0, v: 0.72 },
+                'Left chest': { dir: 'front', u: 0.28, v: 0.72 },
+                'Right chest': { dir: 'front', u: -0.28, v: 0.72 },
+                'Front, middle': { dir: 'front', u: 0, v: 0.47 },
+                'Front, lower': { dir: 'front', u: 0, v: 0.2 },
+                'Upper back': { dir: 'back', u: 0, v: 0.68 },
+                'Back, middle': { dir: 'back', u: 0, v: 0.45 },
+                'Back, lower': { dir: 'back', u: 0, v: 0.2 },
+                'Nape (below collar)': { dir: 'back', u: 0, v: 0.87 },
+                'Left sleeve': { dir: 'front', u: sl, v: 0.74 },
+                'Right sleeve': { dir: 'front', u: -sl, v: 0.74 },
+                'Left side': { dir: 'left', u: 0, v: 0.4 },
+                'Right side': { dir: 'right', u: 0, v: 0.4 },
+                'Hood': { dir: 'back', u: 0, v: 0.93 },
+                'Collar': { dir: 'front', u: 0, v: 0.97 }
+            })[label] || null;
+        }
+        if (pid === 'cap' || pid === 'visor') {
+            return ({
+                'Front': { dir: 'front', u: 0, v: 0.6 },
+                'Back': { dir: 'back', u: 0, v: 0.5 },
+                'Strap': { dir: 'back', u: 0, v: 0.6 },
+                'Left side': { dir: 'left', u: 0, v: 0.5 },
+                'Right side': { dir: 'right', u: 0, v: 0.5 },
+                'Top': { dir: 'top', u: 0, v: 0 },
+                'Peak (brim)': { dir: 'top', u: 0, v: 0.75 }
+            })[label] || null;
+        }
+        if (pid === 'bag') {
+            return ({
+                'Front': { dir: 'front', u: 0, v: 0.45 },
+                'Back': { dir: 'back', u: 0, v: 0.45 },
+                'Left side': { dir: 'left', u: 0, v: 0.45 },
+                'Right side': { dir: 'right', u: 0, v: 0.45 },
+                'Handle': { dir: 'front', u: 0.45, v: 0.8 }
+            })[label] || null;
+        }
+        return ({ 'Front': { dir: 'front', u: 0, v: 0.5 }, 'Back': { dir: 'back', u: 0, v: 0.5 } })[label] || null;
+    }
+
     /* ---------------------------- pointer input ---------------------------- */
 
     /**
@@ -1152,14 +1249,16 @@ export class PlacementManager {
             return out(`${side} side`, `side-${side.toLowerCase()}`);
         }
         if (pid === 'cap' || pid === 'visor') {
-            if (rz > 0.35 && ry < 0.4 && n.y > 0.35) return out('Peak (brim)', 'brim');
+            // Peak: low and forward, or any flat, upward-facing surface in the front part (on the cap
+            // model the peak sits at about half the cap's height)
+            if ((rz > 0.35 && ry < 0.4 && n.y > 0.35) || (rz > 0.4 && n.y > 0.85)) return out('Peak (brim)', 'brim');
             if (pid === 'cap' && n.y > 0.75) return out('Top', 'top');
             if (n.z >= 0.5) return out('Front', 'front');
             if (n.z <= -0.5) return out(pid === 'cap' ? 'Back' : 'Strap', 'back');
             return out(`${side} side`, `side-${side.toLowerCase()}`);
         }
         if (pid === 'bag') {
-            if (ry > 0.8 && Math.abs(n.z) < 0.6) return out('Handle', 'handle');
+            if (ry > 0.7) return out('Handle', 'handle');                   // straps above the bag body (body ends at ~0.65)
             if (n.z >= 0.35) return out('Front', 'front');
             if (n.z <= -0.35) return out('Back', 'back');
             return out(`${side} side`, `side-${side.toLowerCase()}`);

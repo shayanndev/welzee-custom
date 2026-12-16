@@ -487,10 +487,17 @@ class OrderState {
         if (l && l.kind === 'text' && value.trim()) this.placement.updateLayer(l.id, { text: value });
     }
 
-    /** Customer's own spot name for the selected layer ('' = detected automatically). */
+    /**
+     * Spot picked in the dropdown: move the selected layer there and turn the view to it.
+     * '' (detected) only clears the name. If a spot cannot be found, only the name changes.
+     */
     setLayerSpot(value) {
-        const l = this.placement?.getSelected();
-        if (l) this.placement.updateLayer(l.id, { spot: value || '' });
+        const pm = this.placement, l = pm?.getSelected();
+        if (!l) return;
+        const anchor = value ? pm.moveToSpot(l.id, value) : null;
+        if (!anchor) { pm.updateLayer(l.id, { spot: value || '' }); return; }
+        if (this.viewer?.rotateToDirection) this.viewer.rotateToDirection(anchor.n.toArray ? anchor.n.toArray() : anchor.n);
+        this.syncEditor();
     }
 
     undo() {
