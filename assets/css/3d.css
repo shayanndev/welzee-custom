@@ -339,6 +339,7 @@
 .dp-input:focus { border-color: #22c55e; box-shadow: 0 0 0 2px rgba(34, 197, 94, .25); }
 .dp-color { width: 100%; height: 38px; border: 1px solid #d1d5db; border-radius: .5rem; padding: 2px; background: #fff; cursor: pointer; }
 .dp-range { width: 100%; accent-color: #16a34a; }
+.dp-size-input { width: 4.75rem; padding: 3px 6px; font-size: 13px; text-align: right; }
 .dp-spot { display: block; font-size: 14px; font-weight: 700; color: #111827; }
 .dp-note { margin-top: 12px; font-size: 11px; color: #6b7280; line-height: 1.5; }
 .dp-note i { color: #16a34a; margin-right: 3px; }

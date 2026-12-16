@@ -309,8 +309,8 @@ foreach (array_values($placementsIn) as $pl) {
     $item = [
         'kind' => $kind,
         'spot' => clean_line(is_string($pl['spot'] ?? null) ? $pl['spot'] : '', 60),
-        'w'    => round($num($pl['widthCm'] ?? null, 0, 100), 1),
-        'h'    => round($num($pl['heightCm'] ?? null, 0, 100), 1),
+        'w'    => round($num($pl['widthCm'] ?? null, 0, 200), 1),
+        'h'    => round($num($pl['heightCm'] ?? null, 0, 200), 1),
         'rot'  => (int)round($num($pl['rotation'] ?? null, -180, 180)),
     ];
     if ($item['spot'] === '') {

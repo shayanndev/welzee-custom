@@ -26,7 +26,11 @@ export const PLACEMENT_CONFIG = {
     defaultWidthCm: { text: 14, logo: 9 },
     minWidthCm: 1.5,
     // Largest width a layer can get, per product (cm). Products not listed use _default.
+    // Slider range per product (cm). Products not listed use _default.
     maxWidthCm: { cap: 14, visor: 10, bag: 36, _default: 40 },
+    // Typed custom width can go up to this (cm), for large or all-over prints.
+    // Must stay <= the size limit in api/submit_order_3d.php (200 cm).
+    customMaxWidthCm: { cap: 25, visor: 20, bag: 60, _default: 100 },
     smallDefault: { cap: 0.55, visor: 0.5 },   // default size factor on small products
     // Spot names: a point counts as "sleeve" when |x| / half width >= this value
     // (measured on the current models; the hoodie is modelled with its arms spread).
@@ -344,6 +348,7 @@ export class PlacementManager {
     logoCount() { return this.layers.filter((l) => l.kind === 'logo').length; }
 
     maxWidthCm() { return PLACEMENT_CONFIG.maxWidthCm[this.productId] || PLACEMENT_CONFIG.maxWidthCm._default; }
+    customMaxWidthCm() { return PLACEMENT_CONFIG.customMaxWidthCm[this.productId] || PLACEMENT_CONFIG.customMaxWidthCm._default; }
 
     /**
      * Adds a layer. spec: { kind:'text', text, font, color } | { kind:'logo', image, data, name }.
@@ -410,7 +415,7 @@ export class PlacementManager {
         if (typeof patch.font === 'string' && patch.font !== l.font) { l.font = patch.font; art = true; }
         if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) { l.color = patch.color; art = true; }
         if (Number.isFinite(patch.widthCm)) {
-            const cm = Math.max(PLACEMENT_CONFIG.minWidthCm, Math.min(this.maxWidthCm(), patch.widthCm));
+            const cm = Math.max(PLACEMENT_CONFIG.minWidthCm, Math.min(this.customMaxWidthCm(), patch.widthCm));
             if (Math.abs(cm / 100 - l.widthM) > 1e-5) { l.widthM = cm / 100; geo = true; }
         }
         if (Number.isFinite(patch.rotation)) {

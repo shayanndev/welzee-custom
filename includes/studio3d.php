@@ -120,10 +120,18 @@ $studio = array_merge([
                     <span class="dp-label">Spot name (for our team; change it if it is not right)</span>
                     <select id="layerSpot" class="dp-input" onchange="canvasManager.setLayerSpot(this.value)"></select>
                 </label>
-                <label class="block mb-3">
-                    <span class="dp-label flex justify-between"><span>Size (width)</span><span id="layerSizeVal" class="text-gray-700"></span></span>
-                    <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" oninput="canvasManager.setLayerSize(this.value)">
-                </label>
+                <div class="mb-3">
+                    <div class="dp-label flex items-center justify-between gap-2">
+                        <label for="layerSizeInput">Size (width)</label>
+                        <span class="flex items-center gap-1 text-gray-700">
+                            <input type="number" id="layerSizeInput" min="1.5" max="100" step="0.5" inputmode="decimal" class="dp-input dp-size-input" aria-describedby="layerSizeHint"
+                                   oninput="canvasManager.setLayerSize(this.value)" onchange="canvasManager.commitLayerSize(this.value)">
+                            <span>cm</span><span id="layerSizeVal" class="whitespace-nowrap"></span>
+                        </span>
+                    </div>
+                    <input type="range" id="layerSize" min="1.5" max="40" step="0.5" class="dp-range" aria-label="Size (width) slider" oninput="canvasManager.setLayerSize(this.value)">
+                    <p id="layerSizeHint" class="text-[11px] text-gray-500 mt-1"></p>
+                </div>
                 <label class="block mb-3">
                     <span class="dp-label flex justify-between"><span>Rotation</span><span id="layerRotateVal" class="text-gray-700"></span></span>
                     <input type="range" id="layerRotate" min="-180" max="180" step="1" class="dp-range" oninput="canvasManager.setLayerRotation(this.value)">
