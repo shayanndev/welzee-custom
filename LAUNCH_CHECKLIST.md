@@ -70,7 +70,7 @@ Hidden pages (not linked anywhere yet):
 
 ## 7. Rollback
 
-- **Fast (seconds):** in `welzee_private/config.php` set `'use_3d_customizer' => false,` (or delete the line). All links return to `/custom_order` immediately; nothing else changes.
+- **Fast (seconds):** in `welzee_private/config.php` set `'use_3d_customizer' => false,` (the word `false` without quotes). All links return to `/custom_order` immediately; nothing else changes. Note (Dec 2026): 3D is now the default in code, so deleting the line no longer switches it off; only `false` does.
 - **Full:** `git revert -m 1 <merge commit>` on `main`, push, wait for the Action. Note: the deploy never deletes server files, so `custom_order_3d.php`, `rack.php`, `api/submit_order_3d.php` and `assets/js/3d/`, `assets/models/` stay on the server (unlinked, noindex). Delete them in File Manager if wanted.
 - **Last resort:** restore the cPanel backup and the database export from step 1.
 
